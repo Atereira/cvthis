@@ -1,6 +1,7 @@
 import {
   index,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
   primaryKey,
@@ -41,6 +42,7 @@ export const jobs = pgTable(
     salaryCurrency: varchar("salary_currency"),
     salaryPeriod: varchar("salary_period"),
     url: text().notNull(),
+    extra: jsonb().$type<Record<string, unknown>>(),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
