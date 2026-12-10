@@ -1,0 +1,10 @@
+# Personal notes and design docs (kept local)
+docs/
+
+# Dependencies
+node_modules/
+
+# Secrets (connection strings, API keys). .env.example is committed instead.
+.env
+.env.*
+!.env.example

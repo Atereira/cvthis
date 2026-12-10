@@ -1,0 +1,75 @@
+import {
+  index,
+  integer,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  unique,
+  uuid,
+  varchar,
+} from "drizzle-orm/pg-core";
+import { authUsers } from "drizzle-orm/supabase";
+
+export const profiles = pgTable("profiles", {
+  id: uuid()
+    .primaryKey()
+    .references(() => authUsers.id, { onDelete: "cascade" }),
+  cvPdfPath: text("cv_pdf_path"),
+  cvText: text("cv_text"),
+  techStack: text("tech_stack").array().notNull().default([]),
+  locations: text().array().notNull().default([]),
+});
+
+export const jobSource = pgEnum("job_source", ["himalayas", "jobicy", "gmail"]);
+export const workMode = pgEnum("work_mode", ["remote", "hybrid", "onsite"]);
+
+export const jobs = pgTable(
+  "jobs",
+  {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    source: jobSource().notNull(),
+    sourceJobId: varchar("source_job_id").notNull(),
+    title: varchar().notNull(),
+    company: varchar().notNull(),
+    description: text(),
+    location: text(),
+    workMode: workMode("work_mode"),
+    salaryMin: integer("salary_min"),
+    salaryMax: integer("salary_max"),
+    salaryCurrency: varchar("salary_currency"),
+    salaryPeriod: varchar("salary_period"),
+    url: text().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    unique("jobs_source_source_job_id_unique").on(t.source, t.sourceJobId),
+  ],
+);
+
+export const suggestionStatus = pgEnum("suggestion_status", ["new", "applied", "ignored"]);
+
+export const jobSuggestions = pgTable(
+  "job_suggestions",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    jobId: integer("job_id")
+      .notNull()
+      .references(() => jobs.id, { onDelete: "cascade" }),
+    score: integer(),
+    matched: text().array(),
+    missing: text().array(),
+    summary: text(),
+    status: suggestionStatus().notNull().default("new"),
+    tailoredCvPath: text("tailored_cv_path"),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.jobId] }),
+    index("job_suggestions_job_id_idx").on(t.jobId),
+  ],
+);
