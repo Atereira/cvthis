@@ -1,0 +1,15 @@
+export const SKILL_ALIASES: Record<string, string[]> = {
+  typescript: ["typescript"],
+  javascript: ["javascript", "js", "ecmascript"],
+  node: ["node", "node.js", "nodejs"],
+  nestjs: ["nestjs", "nest.js"],
+  express: ["express", "express.js", "expressjs"],
+  react: ["react", "react.js", "reactjs"],
+  angular: ["angular", "angularjs", "angular.js"],
+  vue: ["vue", "vue.js", "vuejs"],
+  mongodb: ["mongodb", "mongo"],
+  postgresql: ["postgresql", "postgres"],
+  aws: ["aws", "amazon web services"],
+  kubernetes: ["kubernetes", "k8s"],
+  docker: ["docker"],
+};

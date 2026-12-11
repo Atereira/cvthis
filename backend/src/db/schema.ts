@@ -47,8 +47,8 @@ export const jobs = pgTable(
       .notNull()
       .defaultNow(),
   },
-  (t) => [
-    unique("jobs_source_source_job_id_unique").on(t.source, t.sourceJobId),
+  (table) => [
+    unique("jobs_source_source_job_id_unique").on(table.source, table.sourceJobId),
   ],
 );
 
@@ -70,9 +70,9 @@ export const jobSuggestions = pgTable(
     status: suggestionStatus().notNull().default("new"),
     tailoredCvPath: text("tailored_cv_path"),
   },
-  (t) => [
-    primaryKey({ columns: [t.userId, t.jobId] }),
-    index("job_suggestions_job_id_idx").on(t.jobId),
+  (table) => [
+    primaryKey({ columns: [table.userId, table.jobId] }),
+    index("job_suggestions_job_id_idx").on(table.jobId),
   ],
 );
 
@@ -101,8 +101,8 @@ export const applications = pgTable(
       .notNull()
       .defaultNow(),
   },
-  (t) => [
-    unique("applications_user_id_job_id_unique").on(t.userId, t.jobId),
-    index("applications_job_id_idx").on(t.jobId),
+  (table) => [
+    unique("applications_user_id_job_id_unique").on(table.userId, table.jobId),
+    index("applications_job_id_idx").on(table.jobId),
   ],
 );

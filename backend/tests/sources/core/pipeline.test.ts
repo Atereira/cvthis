@@ -42,9 +42,9 @@ describe("runSource", () => {
       ]),
     );
 
-    expect(result.jobs.map((j) => j.sourceJobId)).toEqual(["1"]);
+    expect(result.jobs.map((job) => job.sourceJobId)).toEqual(["1"]);
     expect(result.ignored).toEqual({ WRONG_CATEGORY: 1 });
-    expect(result.skipped.map((s) => [s.sourceJobId, s.reason])).toEqual([
+    expect(result.skipped.map((skipped) => [skipped.sourceJobId, skipped.reason])).toEqual([
       ["3", "MISSING_TITLE"],
       ["4", "INVALID_SHAPE"],
     ]);
@@ -63,7 +63,9 @@ describe("runSource", () => {
     const source = fakeSource([[{ id: "1", title: "Dev", category: "Developer" }], []]);
     const original = source.fetchPage;
     source.fetchPage = async (token) => {
-      if (token === 1) throw new Error("timeout");
+      if (token === 1) {
+        throw new Error("timeout");
+      }
       return original(token);
     };
 
@@ -94,6 +96,6 @@ describe("runSource", () => {
       ),
     );
 
-    expect(result.jobs.map((j) => j.sourceJobId)).toEqual(["1"]);
+    expect(result.jobs.map((job) => job.sourceJobId)).toEqual(["1"]);
   });
 });

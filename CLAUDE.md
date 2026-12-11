@@ -38,3 +38,8 @@ Also:
 - **Outside data is untrusted**: validate the shape with Zod, clean the content with `sources/core/clean.ts` (plain text, capped lengths, `https:`-only URLs).
 - **Job sources are declarative adapters** on one shared pipeline (`sources/core/pipeline.ts`). Each source file calls `defineSource({ fetchPage, schema, filters, toJob, ... })` and is registered in `sources/index.ts`. The pipeline does paging (pause, page cap, keep earlier pages if a later one fails) and runs every job through: Zod schema → filters in order (`sources/core/filters.ts`, each with an ignore code) → `toJob` (clean + convert, or skip with a code). Filter at the API (query params) whenever the API supports it; keep our own filters as a safety net.
 - **Minimal comments** in code.
+- **Readable over clever, no packed one-liners:**
+  - Every `if` / `for` / `else` has braces, with the body on its own line.
+  - No `await` inside another call or a loop header: save the result in a named variable first (`const reports = await suggestJobs();` then loop).
+  - No one-letter names (`r`, `s`, `t`, `p`): use real words (`report`, `skippedJob`, `table`, `place`).
+  - Long ternaries and chains become named steps (`let location = "Worldwide"; if (...) { ... }`). Short ternaries are fine.

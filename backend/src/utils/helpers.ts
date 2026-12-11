@@ -1,26 +1,47 @@
 export async function fetchJson(url: string, timeoutMs: number): Promise<unknown> {
-  const res = await fetch(url, {
+  const response = await fetch(url, {
     headers: { accept: "application/json" },
     signal: AbortSignal.timeout(timeoutMs),
   });
-  if (!res.ok) throw new Error(`${url} answered ${res.status} ${res.statusText}`);
-  return res.json();
+
+  if (!response.ok) {
+    throw new Error(`${url} answered ${response.status} ${response.statusText}`);
+  }
+
+  return response.json();
 }
 
-export const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+export function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+export function errorMessage(error: unknown): string {
+  if (error instanceof Error) {
+    return error.message;
+  }
+  return String(error);
+}
 
 type LogLevel = "info" | "warn" | "error";
 
 export function log(level: LogLevel, event: string, data: Record<string, unknown> = {}) {
   const line = JSON.stringify({ time: new Date().toISOString(), level, event, ...data });
-  if (level === "error") console.error(line);
-  else console.log(line);
+
+  if (level === "error") {
+    console.error(line);
+  } else {
+    console.log(line);
+  }
 }
 
 export function buildUrl(baseUrl: string, params: Record<string, string | number | undefined>): string {
   const url = new URL(baseUrl);
+
   for (const [key, value] of Object.entries(params)) {
-    if (value !== undefined) url.searchParams.set(key, String(value));
+    if (value !== undefined) {
+      url.searchParams.set(key, String(value));
+    }
   }
+
   return url.toString();
 }

@@ -2,6 +2,7 @@ import { db } from "../db/client.ts";
 import { jobs } from "../db/schema.ts";
 import { sources } from "../sources/index.ts";
 import type { IgnoredCounts, NewJob, SkippedJob, StoppedEarly } from "../sources/core/types.ts";
+import { errorMessage } from "../utils/helpers.ts";
 
 export type SourceReport = {
   source: string;
@@ -15,19 +16,37 @@ export type SourceReport = {
 };
 
 function dedupe(list: NewJob[]): NewJob[] {
-  const seen = new Map<string, NewJob>();
-  for (const job of list) seen.set(job.sourceJobId, job);
-  return [...seen.values()];
+  const bySourceJobId = new Map<string, NewJob>();
+
+  for (const job of list) {
+    bySourceJobId.set(job.sourceJobId, job);
+  }
+
+  return [...bySourceJobId.values()];
 }
 
 async function save(list: NewJob[]): Promise<number> {
-  if (list.length === 0) return 0;
+  if (list.length === 0) {
+    return 0;
+  }
+
   const inserted = await db
     .insert(jobs)
     .values(list)
     .onConflictDoNothing({ target: [jobs.source, jobs.sourceJobId] })
     .returning({ id: jobs.id });
+
   return inserted.length;
+}
+
+function countIgnored(ignored: IgnoredCounts): number {
+  let total = 0;
+
+  for (const count of Object.values(ignored)) {
+    total += count;
+  }
+
+  return total;
 }
 
 export async function fetchAllJobs(): Promise<SourceReport[]> {
@@ -36,19 +55,19 @@ export async function fetchAllJobs(): Promise<SourceReport[]> {
   for (const source of sources) {
     try {
       const { jobs: found, skipped, ignored, stoppedEarly } = await source.fetchJobs();
-      const ignoredTotal = Object.values(ignored).reduce((sum, n) => sum + n, 0);
       const unique = dedupe(found);
       const saved = await save(unique);
+
       reports.push({
         source: source.name,
-        fetched: found.length + skipped.length + ignoredTotal,
+        fetched: found.length + skipped.length + countIgnored(ignored),
         saved,
         duplicates: unique.length - saved,
         ignored,
         skipped,
         stoppedEarly,
       });
-    } catch (err) {
+    } catch (error) {
       reports.push({
         source: source.name,
         fetched: 0,
@@ -56,7 +75,7 @@ export async function fetchAllJobs(): Promise<SourceReport[]> {
         duplicates: 0,
         ignored: {},
         skipped: [],
-        error: err instanceof Error ? err.message : String(err),
+        error: errorMessage(error),
       });
     }
   }

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { buildUrl, fetchJson } from "../utils/helpers.ts";
 import {
   cleanCurrency,
+  cleanList,
   cleanSalary,
   cleanText,
   cleanUnixDate,
@@ -10,7 +11,7 @@ import {
 } from "./core/clean.ts";
 import { FETCH_TIMEOUT_MS, HIMALAYAS, LIMITS } from "./config.ts";
 import { canApplyFromHere, inCategories, postedWithinHours } from "./core/filters.ts";
-import { defineSource, keep, skip } from "./core/pipeline.ts";
+import { defineSource, keep, readId, skip } from "./core/pipeline.ts";
 import type { Keep, Skip } from "./core/types.ts";
 
 const pageSchema = z.object({ jobs: z.array(z.unknown()) });
@@ -40,23 +41,32 @@ const jobSchema = z.object({
 
 type HimalayasJob = z.infer<typeof jobSchema>;
 
-const cleanList = (list: string[] | null | undefined) =>
-  (list ?? []).map((t) => cleanText(t, LIMITS.short)).filter((t): t is string => t !== null);
-
 function toJob(raw: HimalayasJob): Keep | Skip {
   const sourceJobId = cleanText(raw.guid, LIMITS.sourceJobId);
   const title = cleanText(raw.title, LIMITS.title);
   const company = cleanText(raw.companyName, LIMITS.company);
   const url = safeUrl(raw.applicationLink);
 
-  if (!sourceJobId) return skip("MISSING_ID");
-  if (!title) return skip("MISSING_TITLE");
-  if (!company) return skip("MISSING_COMPANY");
-  if (!url) return skip("UNSAFE_URL", raw.applicationLink.slice(0, 100));
+  if (!sourceJobId) {
+    return skip("MISSING_ID");
+  }
+  if (!title) {
+    return skip("MISSING_TITLE");
+  }
+  if (!company) {
+    return skip("MISSING_COMPANY");
+  }
+  if (!url) {
+    return skip("UNSAFE_URL", raw.applicationLink.slice(0, 100));
+  }
 
   const { salaryMin, salaryMax } = cleanSalary(raw.minSalary, raw.maxSalary);
   const hasSalary = salaryMin !== null || salaryMax !== null;
-  const locations = cleanList(raw.locationRestrictions);
+  const locations = cleanList(raw.locationRestrictions, LIMITS.short);
+  let location = "Worldwide";
+  if (locations.length > 0) {
+    location = locations.join(", ").slice(0, LIMITS.location);
+  }
 
   return keep({
     source: "himalayas",
@@ -64,7 +74,7 @@ function toJob(raw: HimalayasJob): Keep | Skip {
     title,
     company,
     description: htmlToPlainText(raw.description, LIMITS.description),
-    location: locations.length ? locations.join(", ").slice(0, LIMITS.location) : "Worldwide",
+    location,
     workMode: "remote",
     salaryMin,
     salaryMax,
@@ -72,10 +82,10 @@ function toJob(raw: HimalayasJob): Keep | Skip {
     salaryPeriod: hasSalary ? cleanText(raw.salaryPeriod, LIMITS.short) : null,
     url,
     extra: {
-      level: cleanList(raw.seniority),
+      level: cleanList(raw.seniority, LIMITS.short),
       jobType: cleanText(raw.employmentType, LIMITS.short),
-      categories: cleanList(raw.categories),
-      industry: cleanList(raw.parentCategories),
+      categories: cleanList(raw.categories, LIMITS.short),
+      industry: cleanList(raw.parentCategories, LIMITS.short),
       logo: safeUrl(raw.companyLogo),
       excerpt: cleanText(raw.excerpt, LIMITS.excerpt),
       publishedAt: cleanUnixDate(raw.pubDate),
@@ -92,12 +102,13 @@ export const himalayas = defineSource<HimalayasJob>({
   async fetchPage(token) {
     const page = typeof token === "number" ? token : 1;
     const url = buildUrl(HIMALAYAS.baseUrl, { ...HIMALAYAS.params, page });
-    const body = pageSchema.parse(await fetchJson(url, FETCH_TIMEOUT_MS));
+    const json = await fetchJson(url, FETCH_TIMEOUT_MS);
+    const body = pageSchema.parse(json);
     return { items: body.jobs, next: page + 1 };
   },
 
   schema: jobSchema,
-  idOf: (item) => String((item as { guid?: unknown })?.guid ?? "?"),
+  idOf: (item) => readId(item, "guid"),
 
   filters: [
     postedWithinHours(HIMALAYAS.lookbackHours, (job) => job.pubDate),

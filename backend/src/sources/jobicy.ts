@@ -3,6 +3,7 @@ import { buildUrl, fetchJson } from "../utils/helpers.ts";
 import {
   cleanCurrency,
   cleanDate,
+  cleanList,
   cleanSalary,
   cleanText,
   htmlToPlainText,
@@ -11,7 +12,7 @@ import {
 } from "./core/clean.ts";
 import { FETCH_TIMEOUT_MS, JOBICY, LIMITS } from "./config.ts";
 import { canApplyFromHere } from "./core/filters.ts";
-import { defineSource, keep, skip } from "./core/pipeline.ts";
+import { defineSource, keep, readId, skip } from "./core/pipeline.ts";
 import type { Keep, Skip } from "./core/types.ts";
 
 const numberOrString = z.union([z.number(), z.string()]);
@@ -50,10 +51,18 @@ function toJob(raw: JobicyJob): Keep | Skip {
   const company = cleanText(raw.companyName, LIMITS.company);
   const url = safeUrl(raw.url);
 
-  if (!sourceJobId) return skip("MISSING_ID");
-  if (!title) return skip("MISSING_TITLE");
-  if (!company) return skip("MISSING_COMPANY");
-  if (!url) return skip("UNSAFE_URL", raw.url.slice(0, 100));
+  if (!sourceJobId) {
+    return skip("MISSING_ID");
+  }
+  if (!title) {
+    return skip("MISSING_TITLE");
+  }
+  if (!company) {
+    return skip("MISSING_COMPANY");
+  }
+  if (!url) {
+    return skip("UNSAFE_URL", raw.url.slice(0, 100));
+  }
 
   const { salaryMin, salaryMax } = cleanSalary(raw.salaryMin, raw.salaryMax);
   const hasSalary = salaryMin !== null || salaryMax !== null;
@@ -73,8 +82,8 @@ function toJob(raw: JobicyJob): Keep | Skip {
     url,
     extra: {
       level: cleanText(raw.jobLevel, LIMITS.short),
-      jobType: raw.jobType?.map((t) => cleanText(t, LIMITS.short)).filter(Boolean) ?? [],
-      industry: raw.jobIndustry?.map((t) => cleanText(t, LIMITS.short)).filter(Boolean) ?? [],
+      jobType: cleanList(raw.jobType, LIMITS.short),
+      industry: cleanList(raw.jobIndustry, LIMITS.short),
       logo: safeUrl(raw.companyLogo),
       excerpt: cleanText(raw.jobExcerpt, LIMITS.excerpt),
       publishedAt: cleanDate(raw.pubDate),
@@ -90,12 +99,19 @@ export const jobicy = defineSource<JobicyJob>({
 
   async fetchPage(cursor) {
     const url = buildUrl(JOBICY.baseUrl, { ...JOBICY.params, cursor });
-    const body = pageSchema.parse(await fetchJson(url, FETCH_TIMEOUT_MS));
-    return { items: body.jobs, next: body.hasMore && body.nextCursor ? body.nextCursor : null };
+    const json = await fetchJson(url, FETCH_TIMEOUT_MS);
+    const body = pageSchema.parse(json);
+
+    let next: string | null = null;
+    if (body.hasMore && body.nextCursor) {
+      next = body.nextCursor;
+    }
+
+    return { items: body.jobs, next };
   },
 
   schema: jobSchema,
-  idOf: (item) => String((item as { id?: unknown })?.id ?? "?"),
+  idOf: (item) => readId(item, "id"),
 
   filters: [canApplyFromHere((job) => splitPlaces(job.jobGeo))],
 

@@ -1,27 +1,42 @@
 import { deleteOldJobs } from "../jobs/cleanup.ts";
 import { fetchAllJobs } from "../jobs/fetch-all.ts";
 import { closeDb } from "../db/client.ts";
+import { suggestJobs } from "../matching/suggest.ts";
 import { log } from "../utils/helpers.ts";
 
-const reports = await fetchAllJobs();
+const sourceReports = await fetchAllJobs();
 
-for (const r of reports) {
-  if (r.error) {
-    log("error", "source_failed", { source: r.source, error: r.error });
+for (const report of sourceReports) {
+  if (report.error) {
+    log("error", "source_failed", { source: report.source, error: report.error });
     continue;
   }
+
   log("info", "source_done", {
-    source: r.source,
-    fetched: r.fetched,
-    saved: r.saved,
-    duplicates: r.duplicates,
-    ignored: r.ignored,
-    skipped: r.skipped.length,
+    source: report.source,
+    fetched: report.fetched,
+    saved: report.saved,
+    duplicates: report.duplicates,
+    ignored: report.ignored,
+    skipped: report.skipped.length,
   });
-  if (r.stoppedEarly) log("warn", "source_stopped_early", { source: r.source, ...r.stoppedEarly });
-  for (const s of r.skipped) log("warn", "job_skipped", { source: r.source, ...s });
+
+  if (report.stoppedEarly) {
+    log("warn", "source_stopped_early", { source: report.source, ...report.stoppedEarly });
+  }
+
+  for (const skippedJob of report.skipped) {
+    log("warn", "job_skipped", { source: report.source, ...skippedJob });
+  }
 }
 
-log("info", "cleanup_done", { deleted: await deleteOldJobs() });
+const deleted = await deleteOldJobs();
+log("info", "cleanup_done", { deleted });
+
+const suggestionReports = await suggestJobs();
+
+for (const report of suggestionReports) {
+  log("info", "suggestions_done", report);
+}
 
 await closeDb();
