@@ -12,5 +12,5 @@
     "allowImportingTsExtensions": true,
     "erasableSyntaxOnly": true
   },
-  "include": ["src", "drizzle.config.ts"]
+  "include": ["src", "tests", "drizzle.config.ts"]
 }

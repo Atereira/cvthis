@@ -1,21 +1,23 @@
 import { z } from "zod";
 import {
-  LIMITS,
   cleanCurrency,
   cleanDate,
   cleanSalary,
   cleanText,
-  fetchJson,
   htmlToPlainText,
   safeUrl,
 } from "./clean.ts";
+import { fetchJson, sleep } from "../utils/helpers.ts";
+import { FETCH_TIMEOUT_MS, JOBICY, LIMITS } from "./constants.ts";
 import type { FetchResult, JobSource, NewJob, SkippedJob } from "./types.ts";
-
-const API_URL = "https://jobicy.com/api/jobs?count=100&industry=engineering";
 
 const numberOrString = z.union([z.number(), z.string()]);
 
-const jobicyResponse = z.object({ jobs: z.array(z.unknown()) });
+const jobicyResponse = z.object({
+  jobs: z.array(z.unknown()),
+  hasMore: z.boolean().optional(),
+  nextCursor: z.string().nullable().optional(),
+});
 
 const jobicyJob = z.object({
   id: numberOrString,
@@ -39,16 +41,16 @@ const jobicyJob = z.object({
 
 type JobicyJob = z.infer<typeof jobicyJob>;
 
-function toJob(raw: JobicyJob): NewJob | string {
-  const sourceJobId = cleanText(String(raw.id), LIMITS.short);
+function toJob(raw: JobicyJob): NewJob | Omit<SkippedJob, "sourceJobId"> {
+  const sourceJobId = cleanText(String(raw.id), LIMITS.sourceJobId);
   const title = cleanText(raw.jobTitle, LIMITS.title);
   const company = cleanText(raw.companyName, LIMITS.company);
   const url = safeUrl(raw.url);
 
-  if (!sourceJobId) return "missing id";
-  if (!title) return "missing title";
-  if (!company) return "missing company";
-  if (!url) return `unsafe or invalid url: ${String(raw.url).slice(0, 100)}`;
+  if (!sourceJobId) return { reason: "MISSING_ID" };
+  if (!title) return { reason: "MISSING_TITLE" };
+  if (!company) return { reason: "MISSING_COMPANY" };
+  if (!url) return { reason: "UNSAFE_URL", detail: String(raw.url).slice(0, 100) };
 
   const { salaryMin, salaryMax } = cleanSalary(raw.salaryMin, raw.salaryMax);
   const hasSalary = salaryMin !== null || salaryMax !== null;
@@ -78,24 +80,42 @@ function toJob(raw: JobicyJob): NewJob | string {
   };
 }
 
+function readPage(items: unknown[], jobs: NewJob[], skipped: SkippedJob[]) {
+  for (const item of items) {
+    const parsed = jobicyJob.safeParse(item);
+    const id = String((item as { id?: unknown })?.id ?? "?");
+    if (!parsed.success) {
+      skipped.push({ sourceJobId: id, reason: "INVALID_SHAPE", detail: z.prettifyError(parsed.error) });
+      continue;
+    }
+    const job = toJob(parsed.data);
+    if ("reason" in job) skipped.push({ sourceJobId: id, ...job });
+    else jobs.push(job);
+  }
+}
+
 export const jobicy: JobSource = {
   name: "jobicy",
 
   async fetchJobs(): Promise<FetchResult> {
-    const body = jobicyResponse.parse(await fetchJson(API_URL));
     const jobs: NewJob[] = [];
     const skipped: SkippedJob[] = [];
-    
-    for (const item of body.jobs) {
-      const parsed = jobicyJob.safeParse(item);
-      const id = String((item as { id?: unknown })?.id ?? "?");
-      if (!parsed.success) {
-        skipped.push({ sourceJobId: id, reason: z.prettifyError(parsed.error) });
-        continue;
+    let url: string | null = JOBICY.apiUrl;
+
+    for (let page = 1; url; page++) {
+      if (page > JOBICY.maxPages) return { jobs, skipped, stoppedEarly: { reason: "PAGE_CAP_REACHED", detail: `${JOBICY.maxPages} pages` } };
+      if (page > 1) await sleep(JOBICY.pauseMs);
+
+      let body;
+      try {
+        body = jobicyResponse.parse(await fetchJson(url, FETCH_TIMEOUT_MS));
+      } catch (err) {
+        if (page === 1) throw err;
+        return { jobs, skipped, stoppedEarly: { reason: "PAGE_FAILED", detail: `page ${page}: ${err instanceof Error ? err.message : String(err)}` } };
       }
-      const job = toJob(parsed.data);
-      if (typeof job === "string") skipped.push({ sourceJobId: id, reason: job });
-      else jobs.push(job);
+
+      readPage(body.jobs, jobs, skipped);
+      url = body.hasMore && body.nextCursor ? `${JOBICY.apiUrl}&cursor=${encodeURIComponent(body.nextCursor)}` : null;
     }
 
     return { jobs, skipped };

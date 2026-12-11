@@ -1,17 +1,23 @@
 import { fetchAllJobs } from "../jobs/fetch-all.ts";
 import { closeDb } from "../db/client.ts";
+import { log } from "../utils/helpers.ts";
 
 const reports = await fetchAllJobs();
 
 for (const r of reports) {
   if (r.error) {
-    console.error(`${r.source}: FAILED - ${r.error}`);
+    log("error", "source_failed", { source: r.source, error: r.error });
     continue;
   }
-  console.log(
-    `${r.source}: fetched ${r.fetched}, saved ${r.saved} new, ${r.duplicates} already saved, ${r.skipped.length} skipped`,
-  );
-  for (const s of r.skipped) console.log(`  skipped ${s.sourceJobId}: ${s.reason}`);
+  log("info", "source_done", {
+    source: r.source,
+    fetched: r.fetched,
+    saved: r.saved,
+    duplicates: r.duplicates,
+    skipped: r.skipped.length,
+  });
+  if (r.stoppedEarly) log("warn", "source_stopped_early", { source: r.source, ...r.stoppedEarly });
+  for (const s of r.skipped) log("warn", "job_skipped", { source: r.source, ...s });
 }
 
 await closeDb();

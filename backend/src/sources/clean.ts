@@ -1,14 +1,5 @@
 import { convert } from "html-to-text";
-
-export const LIMITS = {
-  title: 300,
-  company: 200,
-  location: 300,
-  description: 20_000,
-  excerpt: 1_000,
-  short: 50,
-  salary: 10_000_000,
-};
+import { LIMITS } from "./constants.ts";
 
 export function cleanText(value: unknown, max: number): string | null {
   if (typeof value !== "string") return null;
@@ -65,13 +56,4 @@ export function cleanDate(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
-}
-
-export async function fetchJson(url: string, timeoutMs = 15_000): Promise<unknown> {
-  const res = await fetch(url, {
-    headers: { accept: "application/json" },
-    signal: AbortSignal.timeout(timeoutMs),
-  });
-  if (!res.ok) throw new Error(`${url} answered ${res.status} ${res.statusText}`);
-  return res.json();
 }

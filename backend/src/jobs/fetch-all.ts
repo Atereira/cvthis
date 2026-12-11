@@ -1,7 +1,7 @@
 import { db } from "../db/client.ts";
 import { jobs } from "../db/schema.ts";
 import { sources } from "../sources/index.ts";
-import type { NewJob, SkippedJob } from "../sources/types.ts";
+import type { NewJob, SkippedJob, StoppedEarly } from "../sources/types.ts";
 
 export type SourceReport = {
   source: string;
@@ -9,6 +9,7 @@ export type SourceReport = {
   saved: number;
   duplicates: number;
   skipped: SkippedJob[];
+  stoppedEarly?: StoppedEarly;
   error?: string;
 };
 
@@ -33,7 +34,7 @@ export async function fetchAllJobs(): Promise<SourceReport[]> {
 
   for (const source of sources) {
     try {
-      const { jobs: found, skipped } = await source.fetchJobs();
+      const { jobs: found, skipped, stoppedEarly } = await source.fetchJobs();
       const unique = dedupe(found);
       const saved = await save(unique);
       reports.push({
@@ -42,6 +43,7 @@ export async function fetchAllJobs(): Promise<SourceReport[]> {
         saved,
         duplicates: unique.length - saved,
         skipped,
+        stoppedEarly,
       });
     } catch (err) {
       reports.push({
