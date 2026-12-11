@@ -1,6 +1,9 @@
 # Personal notes and design docs (kept local)
 docs/
 
+# Scratch files (screenshots, temporary experiments)
+scrap/
+
 # Dependencies
 node_modules/
 

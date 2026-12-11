@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
+  canApplyFrom,
   cleanCurrency,
   cleanDate,
   cleanSalary,
   cleanText,
+  cleanUnixDate,
   htmlToPlainText,
   safeUrl,
-} from "../../src/sources/clean.ts";
+} from "../../../src/sources/core/clean.ts";
 
 describe("safeUrl", () => {
   it("keeps https links", () => {
@@ -111,4 +113,39 @@ describe("cleanDate", () => {
     expect(cleanDate("not a date")).toBeNull();
     expect(cleanDate(undefined)).toBeNull();
   });
+});
+
+describe("cleanUnixDate", () => {
+  it("turns Unix seconds into an ISO date", () => {
+    expect(cleanUnixDate(1796908129)).toBe("2026-12-10T13:08:49.000Z");
+  });
+
+  it("rejects junk", () => {
+    expect(cleanUnixDate(0)).toBeNull();
+    expect(cleanUnixDate(-1)).toBeNull();
+    expect(cleanUnixDate("1796908129")).toBeNull();
+    expect(cleanUnixDate(null)).toBeNull();
+  });
+});
+
+describe("canApplyFrom", () => {
+  it.each([
+    [["Bulgaria"]],
+    [["Germany", "Bulgaria", "Poland"]],
+    [["Europe"]],
+    [["EMEA"]],
+    [["Anywhere"]],
+    [[" bulgaria "]],
+    [[]],
+    [[""]],
+  ])("allows %j", (places) => {
+    expect(canApplyFrom(places)).toBe(true);
+  });
+
+  it.each([[["USA"]], [["UK", "Canada"]], [["South Africa"]], [["LATAM"]], [["Eastern Bulgaria"]]])(
+    "rejects %j",
+    (places) => {
+      expect(canApplyFrom(places)).toBe(false);
+    },
+  );
 });

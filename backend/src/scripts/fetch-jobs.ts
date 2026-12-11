@@ -14,6 +14,7 @@ for (const r of reports) {
     fetched: r.fetched,
     saved: r.saved,
     duplicates: r.duplicates,
+    ignored: r.ignored,
     skipped: r.skipped.length,
   });
   if (r.stoppedEarly) log("warn", "source_stopped_early", { source: r.source, ...r.stoppedEarly });

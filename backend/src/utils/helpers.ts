@@ -16,3 +16,11 @@ export function log(level: LogLevel, event: string, data: Record<string, unknown
   if (level === "error") console.error(line);
   else console.log(line);
 }
+
+export function buildUrl(baseUrl: string, params: Record<string, string | number | undefined>): string {
+  const url = new URL(baseUrl);
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined) url.searchParams.set(key, String(value));
+  }
+  return url.toString();
+}

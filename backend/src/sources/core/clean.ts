@@ -1,5 +1,5 @@
 import { convert } from "html-to-text";
-import { LIMITS } from "./constants.ts";
+import { CAN_APPLY_FROM, LIMITS } from "../config.ts";
 
 export function cleanText(value: unknown, max: number): string | null {
   if (typeof value !== "string") return null;
@@ -57,3 +57,18 @@ export function cleanDate(value: unknown): string | null {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
+
+export function cleanUnixDate(seconds: unknown): string | null {
+  if (typeof seconds !== "number" || !Number.isFinite(seconds) || seconds <= 0) return null;
+  return new Date(seconds * 1000).toISOString();
+}
+
+const allowedPlaces = new Set(CAN_APPLY_FROM.map((p) => p.toLowerCase()));
+
+export function canApplyFrom(places: string[]): boolean {
+  const names = places.map((p) => p.trim().toLowerCase()).filter(Boolean);
+  if (names.length === 0) return true;
+  return names.some((name) => allowedPlaces.has(name));
+}
+
+export const splitPlaces = (value: string | null | undefined) => (value ?? "").split(",");

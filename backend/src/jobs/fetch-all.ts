@@ -1,13 +1,14 @@
 import { db } from "../db/client.ts";
 import { jobs } from "../db/schema.ts";
 import { sources } from "../sources/index.ts";
-import type { NewJob, SkippedJob, StoppedEarly } from "../sources/types.ts";
+import type { IgnoredCounts, NewJob, SkippedJob, StoppedEarly } from "../sources/core/types.ts";
 
 export type SourceReport = {
   source: string;
   fetched: number;
   saved: number;
   duplicates: number;
+  ignored: IgnoredCounts;
   skipped: SkippedJob[];
   stoppedEarly?: StoppedEarly;
   error?: string;
@@ -34,14 +35,16 @@ export async function fetchAllJobs(): Promise<SourceReport[]> {
 
   for (const source of sources) {
     try {
-      const { jobs: found, skipped, stoppedEarly } = await source.fetchJobs();
+      const { jobs: found, skipped, ignored, stoppedEarly } = await source.fetchJobs();
+      const ignoredTotal = Object.values(ignored).reduce((sum, n) => sum + n, 0);
       const unique = dedupe(found);
       const saved = await save(unique);
       reports.push({
         source: source.name,
-        fetched: found.length + skipped.length,
+        fetched: found.length + skipped.length + ignoredTotal,
         saved,
         duplicates: unique.length - saved,
+        ignored,
         skipped,
         stoppedEarly,
       });
@@ -51,6 +54,7 @@ export async function fetchAllJobs(): Promise<SourceReport[]> {
         fetched: 0,
         saved: 0,
         duplicates: 0,
+        ignored: {},
         skipped: [],
         error: err instanceof Error ? err.message : String(err),
       });
