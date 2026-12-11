@@ -75,3 +75,34 @@ export const jobSuggestions = pgTable(
     index("job_suggestions_job_id_idx").on(t.jobId),
   ],
 );
+
+export const applicationOutcome = pgEnum("application_outcome", [
+  "applied",
+  "callback",
+  "interview",
+  "offer",
+  "rejected",
+]);
+
+export const applications = pgTable(
+  "applications",
+  {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    jobId: integer("job_id").references(() => jobs.id, { onDelete: "set null" }),
+    title: varchar().notNull(),
+    company: varchar().notNull(),
+    url: text().notNull(),
+    tailoredCvPath: text("tailored_cv_path"),
+    outcome: applicationOutcome().notNull().default("applied"),
+    appliedAt: timestamp("applied_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    unique("applications_user_id_job_id_unique").on(t.userId, t.jobId),
+    index("applications_job_id_idx").on(t.jobId),
+  ],
+);
