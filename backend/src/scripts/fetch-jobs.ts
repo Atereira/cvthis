@@ -1,6 +1,7 @@
 import { deleteOldJobs } from "../jobs/cleanup.ts";
 import { fetchAllJobs } from "../jobs/fetch-all.ts";
 import { closeDb } from "../db/client.ts";
+import { scoreSuggestions } from "../matching/score.ts";
 import { suggestJobs } from "../matching/suggest.ts";
 import { log } from "../utils/helpers.ts";
 
@@ -37,6 +38,12 @@ const suggestionReports = await suggestJobs();
 
 for (const report of suggestionReports) {
   log("info", "suggestions_done", report);
+}
+
+const scoreReports = await scoreSuggestions();
+
+for (const report of scoreReports) {
+  log("info", "scoring_done", report);
 }
 
 await closeDb();

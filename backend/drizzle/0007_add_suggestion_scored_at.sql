@@ -1,0 +1,1 @@
+ALTER TABLE "job_suggestions" ADD COLUMN "scored_at" timestamp with time zone;

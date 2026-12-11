@@ -7,3 +7,7 @@ export const AI_LIMITS = {
   missingItems: 10,
   missingItem: 60,
 };
+
+export const AI_QUOTA = {
+  scoresPerUserPerDay: 40,
+};

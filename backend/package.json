@@ -12,7 +12,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
-    "fetch:jobs": "node --env-file=.env src/scripts/fetch-jobs.ts"
+    "fetch:jobs": "node --env-file=.env src/scripts/fetch-jobs.ts",
+    "score:jobs": "node --env-file=.env src/scripts/score-jobs.ts"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",

@@ -69,6 +69,7 @@ export const jobSuggestions = pgTable(
     summary: text(),
     status: suggestionStatus().notNull().default("new"),
     tailoredCvPath: text("tailored_cv_path"),
+    scoredAt: timestamp("scored_at", { withTimezone: true }),
   },
   (table) => [
     primaryKey({ columns: [table.userId, table.jobId] }),
