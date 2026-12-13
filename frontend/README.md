@@ -1,3 +1,3 @@
 # frontend
 
-Web app (TypeScript). Empty for now.
+Web dashboard (Vite + React + TypeScript). `npm run dev` → http://localhost:5173

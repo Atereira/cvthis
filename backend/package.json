@@ -13,16 +13,19 @@
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
     "fetch:jobs": "node --env-file=.env src/scripts/fetch-jobs.ts",
-    "score:jobs": "node --env-file=.env src/scripts/score-jobs.ts"
+    "score:jobs": "node --env-file=.env src/scripts/score-jobs.ts",
+    "api": "node --env-file=.env src/scripts/api-server.ts"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",
     "html-to-text": "^10.0.1",
+    "jose": "^6.3.1",
     "openai": "^7.72.0",
     "postgres": "^4.3.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@types/aws-lambda": "^8.10.165",
     "@types/html-to-text": "^9.0.4",
     "@types/node": "^22.20.7",
     "dotenv": "^18.0.10",

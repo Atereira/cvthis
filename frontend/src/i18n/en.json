@@ -1,0 +1,21 @@
+{
+  "common": {
+    "loading": "Loading…"
+  },
+  "login": {
+    "tagline": "Remote jobs scored against your CV.",
+    "button": "Login with Google"
+  },
+  "jobs": {
+    "title": "Your jobs",
+    "signOut": "Sign out",
+    "loading": "Loading jobs…",
+    "empty": "No matching jobs yet. New ones arrive daily.",
+    "remote": "Remote"
+  },
+  "errors": {
+    "UNAUTHORIZED": "Your session expired. Please log in again.",
+    "API_ERROR": "Could not load jobs. Try again later.",
+    "UNKNOWN": "Something went wrong. Try again later."
+  }
+}

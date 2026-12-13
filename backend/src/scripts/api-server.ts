@@ -1,0 +1,84 @@
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import { getSuggestions } from "../api/suggestions.ts";
+import type { ApiEvent, ApiHandler } from "../api/core/with-errors.ts";
+import { env } from "../env.ts";
+import { log } from "../utils/helpers.ts";
+
+const routes: Record<string, ApiHandler> = {
+  "GET /suggestions": getSuggestions,
+};
+
+const corsHeaders = {
+  "access-control-allow-origin": "*",
+  "access-control-allow-headers": "authorization, content-type",
+  "access-control-allow-methods": "GET, POST, PATCH, OPTIONS",
+};
+
+async function readBody(request: IncomingMessage): Promise<string> {
+  const chunks: Buffer[] = [];
+
+  for await (const chunk of request) {
+    chunks.push(chunk);
+  }
+
+  return Buffer.concat(chunks).toString("utf8");
+}
+
+async function toLambdaEvent(request: IncomingMessage): Promise<ApiEvent> {
+  const url = new URL(request.url ?? "/", "http://localhost");
+  const method = request.method ?? "GET";
+  const body = await readBody(request);
+
+  const headers: Record<string, string> = {};
+  for (const [name, value] of Object.entries(request.headers)) {
+    if (typeof value === "string") {
+      headers[name] = value;
+    }
+  }
+
+  const event = {
+    rawPath: url.pathname,
+    rawQueryString: url.search.slice(1),
+    headers,
+    queryStringParameters: Object.fromEntries(url.searchParams),
+    body,
+    isBase64Encoded: false,
+    requestContext: { http: { method, path: url.pathname } },
+  };
+
+  return event as unknown as ApiEvent;
+}
+
+async function handleRequest(request: IncomingMessage, response: ServerResponse) {
+  if (request.method === "OPTIONS") {
+    response.writeHead(204, corsHeaders);
+    response.end();
+    return;
+  }
+
+  const event = await toLambdaEvent(request);
+  const routeKey = `${event.requestContext.http.method} ${event.rawPath}`;
+  const handler = routes[routeKey];
+
+  if (handler === undefined) {
+    response.writeHead(404, { ...corsHeaders, "content-type": "application/json" });
+    response.end(JSON.stringify({ error: "NOT_FOUND" }));
+    return;
+  }
+
+  const result = await handler(event);
+
+  response.writeHead(result.statusCode ?? 200, { ...corsHeaders, ...result.headers });
+  response.end(result.body);
+}
+
+const server = createServer((request, response) => {
+  handleRequest(request, response).catch(() => {
+    response.writeHead(500, corsHeaders);
+    response.end();
+  });
+});
+
+server.listen(env.API_PORT, () => {
+  log("info", "api_started", { url: `http://localhost:${env.API_PORT}` });
+});

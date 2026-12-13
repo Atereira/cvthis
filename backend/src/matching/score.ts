@@ -1,6 +1,7 @@
 import { and, count, desc, eq, gte, isNotNull, isNull, sql } from "drizzle-orm";
 import { createJobScorer } from "../ai/index.ts";
 import { AI_QUOTA } from "../ai/config.ts";
+import { AiAccountError } from "../ai/types.ts";
 import { db } from "../db/client.ts";
 import { jobSuggestions, jobs, profiles } from "../db/schema.ts";
 import { errorMessage, log } from "../utils/helpers.ts";
@@ -83,6 +84,12 @@ export async function scoreSuggestions(): Promise<ScoreReport[]> {
         report.scored += 1;
         report.quotaLeft -= 1;
       } catch (error) {
+        if (error instanceof AiAccountError) {
+          log("error", "scoring_stopped", { code: error.code, detail: error.message });
+          reports.push(report);
+          return reports;
+        }
+
         report.failed += 1;
         log("warn", "score_failed", { userId: user.id, jobId: job.jobId, error: errorMessage(error) });
       }
