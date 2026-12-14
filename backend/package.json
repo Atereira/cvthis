@@ -14,9 +14,12 @@
     "db:studio": "drizzle-kit studio",
     "fetch:jobs": "node --env-file=.env src/scripts/fetch-jobs.ts",
     "score:jobs": "node --env-file=.env src/scripts/score-jobs.ts",
-    "api": "node --env-file=.env src/scripts/api-server.ts"
+    "api": "node --env-file=.env src/scripts/api-server.ts",
+    "storage:setup": "node --env-file=.env src/scripts/setup-storage.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1189.0",
+    "@aws-sdk/s3-request-presigner": "^3.1189.0",
     "drizzle-orm": "^0.45.4",
     "html-to-text": "^10.0.1",
     "jose": "^6.3.1",
