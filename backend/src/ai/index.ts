@@ -1,27 +1,38 @@
 import { env } from "../env.ts";
+import { checkTailoredCv } from "./check-tailored.ts";
 import { AI_MODELS } from "./config.ts";
-import { createOpenAiScorer } from "./providers/openai.ts";
+import { createOpenAiProvider } from "./providers/openai.ts";
 import { redact } from "./redact.ts";
-import type { JobScorer, ScoreInput } from "./types.ts";
+import type { AiProvider, ScoreInput, ScoreResult, TailorInput, TailorResult } from "./types.ts";
 
-function createProvider(): JobScorer {
+function createProvider(): AiProvider {
   switch (env.AI_PROVIDER) {
     case "openai": {
-      return createOpenAiScorer(env.OPENAI_API_KEY, AI_MODELS.openai);
+      return createOpenAiProvider(env.OPENAI_API_KEY, AI_MODELS.openai);
     }
   }
 }
 
-export function createJobScorer(): JobScorer {
+function redactInput(input: ScoreInput): ScoreInput {
+  return {
+    cvText: redact(input.cvText),
+    job: { ...input.job, description: redact(input.job.description) },
+  };
+}
+
+export function createAi() {
   const provider = createProvider();
 
-  function scoreJob(input: ScoreInput) {
-    const redactedInput: ScoreInput = {
-      cvText: redact(input.cvText),
-      job: { ...input.job, description: redact(input.job.description) },
-    };
-    return provider.scoreJob(redactedInput);
+  function scoreJob(input: ScoreInput): Promise<ScoreResult> {
+    return provider.scoreJob(redactInput(input));
   }
 
-  return { name: provider.name, scoreJob };
+  async function tailorCv(input: TailorInput): Promise<TailorResult> {
+    const redactedInput = redactInput(input);
+    const tailoredCv = await provider.tailorCv(redactedInput);
+
+    return checkTailoredCv(tailoredCv, redactedInput.cvText);
+  }
+
+  return { name: provider.name, scoreJob, tailorCv };
 }

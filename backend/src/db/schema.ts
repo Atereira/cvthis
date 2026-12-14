@@ -12,6 +12,7 @@ import {
   varchar,
 } from "drizzle-orm/pg-core";
 import { authUsers } from "drizzle-orm/supabase";
+import type { CvContact } from "../cv/types.ts";
 
 export const profiles = pgTable("profiles", {
   id: uuid()
@@ -21,6 +22,7 @@ export const profiles = pgTable("profiles", {
   cvText: text("cv_text"),
   techStack: text("tech_stack").array().notNull().default([]),
   locations: text().array().notNull().default([]),
+  cvContact: jsonb("cv_contact").$type<CvContact>(),
 });
 
 export const jobSource = pgEnum("job_source", ["himalayas", "jobicy", "gmail"]);

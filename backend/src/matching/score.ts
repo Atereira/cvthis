@@ -1,5 +1,5 @@
 import { and, count, desc, eq, gte, isNotNull, isNull, sql } from "drizzle-orm";
-import { createJobScorer } from "../ai/index.ts";
+import { createAi } from "../ai/index.ts";
 import { AI_QUOTA } from "../ai/config.ts";
 import { AiAccountError } from "../ai/types.ts";
 import { db } from "../db/client.ts";
@@ -44,7 +44,7 @@ async function findUnscored(userId: string, limit: number) {
 }
 
 export async function scoreSuggestions(): Promise<ScoreReport[]> {
-  const scorer = createJobScorer();
+  const scorer = createAi();
   const users = await db
     .select({ id: profiles.id, cvText: profiles.cvText })
     .from(profiles)

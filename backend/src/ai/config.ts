@@ -1,5 +1,8 @@
 export const AI_MODELS = {
-  openai: "gpt-6-luna",
+  openai: {
+    scoring: "gpt-6-luna",
+    tailoring: "gpt-6.2-sol",
+  },
 };
 
 export const AI_LIMITS = {

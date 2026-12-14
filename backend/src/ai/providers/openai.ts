@@ -1,8 +1,30 @@
 import OpenAI from "openai";
 import { zodTextFormat } from "openai/helpers/zod";
+import type { z } from "zod";
 import { log } from "../../utils/helpers.ts";
 import { buildScoreMessage, SCORING_INSTRUCTIONS, scoreSchema, toScoreResult } from "../prompt.ts";
-import { AiAccountError, type JobScorer, type ScoreInput, type ScoreResult } from "../types.ts";
+import { TAILORING_INSTRUCTIONS, tailoredCvSchema } from "../tailor-prompt.ts";
+import {
+  AiAccountError,
+  type AiProvider,
+  type ScoreInput,
+  type ScoreResult,
+  type TailoredCv,
+  type TailorInput,
+} from "../types.ts";
+
+export type OpenAiModels = {
+  scoring: string;
+  tailoring: string;
+};
+
+type ModelRequest<Schema extends z.ZodType> = {
+  model: string;
+  instructions: string;
+  message: string;
+  schema: Schema;
+  formatName: string;
+};
 
 function toAccountError(error: unknown): AiAccountError | null {
   if (error instanceof OpenAI.AuthenticationError || error instanceof OpenAI.PermissionDeniedError) {
@@ -16,18 +38,19 @@ function toAccountError(error: unknown): AiAccountError | null {
   return null;
 }
 
-export function createOpenAiScorer(apiKey: string, model: string): JobScorer {
+export function createOpenAiProvider(apiKey: string, models: OpenAiModels): AiProvider {
   const client = new OpenAI({ apiKey });
 
-  async function callModel(input: ScoreInput) {
+  async function askModel<Schema extends z.ZodType>(request: ModelRequest<Schema>) {
+    let response;
     try {
-      return await client.responses.parse({
-        model,
+      response = await client.responses.parse({
+        model: request.model,
         input: [
-          { role: "system", content: SCORING_INSTRUCTIONS },
-          { role: "user", content: buildScoreMessage(input) },
+          { role: "system", content: request.instructions },
+          { role: "user", content: request.message },
         ],
-        text: { format: zodTextFormat(scoreSchema, "job_score") },
+        text: { format: zodTextFormat(request.schema, request.formatName) },
       });
     } catch (error) {
       const accountError = toAccountError(error);
@@ -36,14 +59,11 @@ export function createOpenAiScorer(apiKey: string, model: string): JobScorer {
       }
       throw error;
     }
-  }
-
-  async function scoreJob(input: ScoreInput): Promise<ScoreResult> {
-    const response = await callModel(input);
 
     log("info", "ai_call", {
       provider: "openai",
-      model,
+      model: request.model,
+      task: request.formatName,
       status: response.status,
       inputTokens: response.usage?.input_tokens,
       outputTokens: response.usage?.output_tokens,
@@ -53,8 +73,30 @@ export function createOpenAiScorer(apiKey: string, model: string): JobScorer {
       throw new Error(`AI_NO_ANSWER: status ${response.status}`);
     }
 
-    return toScoreResult(response.output_parsed);
+    return response.output_parsed;
   }
 
-  return { name: "openai", scoreJob };
+  async function scoreJob(input: ScoreInput): Promise<ScoreResult> {
+    const answer = await askModel({
+      model: models.scoring,
+      instructions: SCORING_INSTRUCTIONS,
+      message: buildScoreMessage(input),
+      schema: scoreSchema,
+      formatName: "job_score",
+    });
+
+    return toScoreResult(answer);
+  }
+
+  async function tailorCv(input: TailorInput): Promise<TailoredCv> {
+    return askModel({
+      model: models.tailoring,
+      instructions: TAILORING_INSTRUCTIONS,
+      message: buildScoreMessage(input),
+      schema: tailoredCvSchema,
+      formatName: "tailored_cv",
+    });
+  }
+
+  return { name: "openai", scoreJob, tailorCv };
 }
