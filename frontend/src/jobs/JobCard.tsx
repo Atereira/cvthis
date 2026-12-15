@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { TailorPanel } from "./TailorPanel.tsx";
 import type { Suggestion } from "./types.ts";
 
 function scoreColor(score: number | null): string {
@@ -47,6 +48,8 @@ export function JobCard({ job }: { job: Suggestion }) {
             </span>
           ))}
         </div>
+
+        <TailorPanel jobId={job.jobId} />
       </div>
     </li>
   );

@@ -64,6 +64,13 @@
       "when": 1797276560655,
       "tag": "0008_add_profile_cv_contact",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797326773235,
+      "tag": "0009_add_suggestion_tailored_at",
+      "breakpoints": true
     }
   ]
 }

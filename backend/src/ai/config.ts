@@ -13,4 +13,5 @@ export const AI_LIMITS = {
 
 export const AI_QUOTA = {
   scoresPerUserPerDay: 40,
+  tailorsPerUserPerDay: 10,
 };

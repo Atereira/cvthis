@@ -15,7 +15,12 @@
     "title": "Your jobs",
     "loading": "Loading jobs…",
     "empty": "No matching jobs yet. New ones arrive daily.",
-    "remote": "Remote"
+    "remote": "Remote",
+    "tailor": "Tailor CV",
+    "tailoring": "Tailoring your CV… (up to a minute)",
+    "download": "Download tailored CV",
+    "changesTitle": "What changed",
+    "removedTitle": "Removed (not in your original CV)"
   },
   "profile": {
     "title": "Your profile",
@@ -47,6 +52,11 @@
     "CV_UNREADABLE": "We couldn't read this PDF.",
     "CV_NO_TEXT": "We found almost no text. Is it a scanned image? Upload a text PDF.",
     "UPLOAD_FAILED": "The upload failed. Check your connection and try again.",
-    "INVALID_BODY": "Some fields are invalid. Check the email, links (https://) and CV text."
+    "INVALID_BODY": "Some fields are invalid. Check the email, links (https://) and CV text.",
+    "JOB_NOT_FOUND": "This job is no longer available.",
+    "CV_MISSING": "Upload your CV on the Profile page first.",
+    "TAILOR_QUOTA_REACHED": "Daily tailoring limit reached. Try again tomorrow.",
+    "AI_UNAVAILABLE": "The AI service is unavailable right now. Try again later.",
+    "TAILOR_FAILED": "Tailoring failed. Try again."
   }
 }

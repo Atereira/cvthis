@@ -53,8 +53,17 @@ export async function uploadFile(key: string, body: Uint8Array | string, content
   await s3.send(command);
 }
 
-export async function createDownloadUrl(key: string): Promise<string> {
-  const command = new GetObjectCommand({ Bucket: env.S3_BUCKET, Key: key });
+export async function createDownloadUrl(key: string, fileName?: string): Promise<string> {
+  let contentDisposition: string | undefined;
+  if (fileName !== undefined) {
+    contentDisposition = `attachment; filename="${fileName}"`;
+  }
+
+  const command = new GetObjectCommand({
+    Bucket: env.S3_BUCKET,
+    Key: key,
+    ResponseContentDisposition: contentDisposition,
+  });
 
   return getSignedUrl(s3, command, { expiresIn: STORAGE.downloadLinkSeconds });
 }

@@ -23,6 +23,7 @@ export const getSuggestions = withErrors(async (event) => {
       matched: jobSuggestions.matched,
       missing: jobSuggestions.missing,
       status: jobSuggestions.status,
+      tailored: sql<boolean>`${jobSuggestions.tailoredCvPath} is not null`,
     })
     .from(jobSuggestions)
     .innerJoin(jobs, eq(jobs.id, jobSuggestions.jobId))

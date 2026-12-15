@@ -45,3 +45,9 @@ export function buildUrl(baseUrl: string, params: Record<string, string | number
 
   return url.toString();
 }
+
+export function startOfTodayUtc(): Date {
+  const today = new Date();
+  today.setUTCHours(0, 0, 0, 0);
+  return today;
+}

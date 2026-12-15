@@ -15,6 +15,7 @@ export const suggestionSchema = z.object({
   matched: z.array(z.string()).nullable(),
   missing: z.array(z.string()).nullable(),
   status: z.string(),
+  tailored: z.boolean(),
 });
 
 export const suggestionsResponseSchema = z.object({
@@ -22,3 +23,13 @@ export const suggestionsResponseSchema = z.object({
 });
 
 export type Suggestion = z.infer<typeof suggestionSchema>;
+
+export const tailorResponseSchema = z.object({
+  downloadUrl: z.url(),
+  fileName: z.string(),
+  reused: z.boolean(),
+  changes: z.array(z.string()),
+  removed: z.array(z.string()),
+});
+
+export type TailorResponse = z.infer<typeof tailorResponseSchema>;

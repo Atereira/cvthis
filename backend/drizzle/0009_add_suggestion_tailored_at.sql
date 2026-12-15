@@ -1,0 +1,1 @@
+ALTER TABLE "job_suggestions" ADD COLUMN "tailored_at" timestamp with time zone;

@@ -4,7 +4,7 @@ import { AI_QUOTA } from "../ai/config.ts";
 import { AiAccountError } from "../ai/types.ts";
 import { db } from "../db/client.ts";
 import { jobSuggestions, jobs, profiles } from "../db/schema.ts";
-import { errorMessage, log } from "../utils/helpers.ts";
+import { errorMessage, log, startOfTodayUtc } from "../utils/helpers.ts";
 
 export type ScoreReport = {
   userId: string;
@@ -12,12 +12,6 @@ export type ScoreReport = {
   failed: number;
   quotaLeft: number;
 };
-
-function startOfTodayUtc(): Date {
-  const today = new Date();
-  today.setUTCHours(0, 0, 0, 0);
-  return today;
-}
 
 async function countScoredToday(userId: string): Promise<number> {
   const [row] = await db

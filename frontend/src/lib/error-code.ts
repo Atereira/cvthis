@@ -9,6 +9,11 @@ const KNOWN_CODES = [
   "CV_NO_TEXT",
   "UPLOAD_FAILED",
   "INVALID_BODY",
+  "JOB_NOT_FOUND",
+  "CV_MISSING",
+  "TAILOR_QUOTA_REACHED",
+  "AI_UNAVAILABLE",
+  "TAILOR_FAILED",
 ] as const;
 
 export type ErrorCode = (typeof KNOWN_CODES)[number] | "API_ERROR" | "UNKNOWN";

@@ -6,13 +6,13 @@ export type PresignedForm = {
   fields: Record<string, string>;
 };
 
-function uploadAddress(formUrl: string): string {
+export function storageAddress(storageUrl: string): string {
   if (env.VITE_S3_PROXY_PATH === undefined) {
-    return formUrl;
+    return storageUrl;
   }
 
-  const url = new URL(formUrl);
-  return `${env.VITE_S3_PROXY_PATH}${url.pathname}`;
+  const url = new URL(storageUrl);
+  return `${env.VITE_S3_PROXY_PATH}${url.pathname}${url.search}`;
 }
 
 export async function uploadToStorage(form: PresignedForm, file: File): Promise<void> {
@@ -24,7 +24,7 @@ export async function uploadToStorage(form: PresignedForm, file: File): Promise<
 
   let response: Response;
   try {
-    response = await fetch(uploadAddress(form.url), { method: "POST", body: formData });
+    response = await fetch(storageAddress(form.url), { method: "POST", body: formData });
   } catch {
     throw new ApiError(0, "UPLOAD_FAILED");
   }
