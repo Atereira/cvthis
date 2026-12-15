@@ -1,4 +1,5 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import { createCvUploadForm, parseCv, saveCv } from "../api/profile.ts";
 import { getSuggestions } from "../api/suggestions.ts";
 import type { ApiEvent, ApiHandler } from "../api/core/with-errors.ts";
 import { env } from "../env.ts";
@@ -6,12 +7,15 @@ import { log } from "../utils/helpers.ts";
 
 const routes: Record<string, ApiHandler> = {
   "GET /suggestions": getSuggestions,
+  "POST /profile/cv/upload-form": createCvUploadForm,
+  "POST /profile/cv/parse": parseCv,
+  "PUT /profile/cv": saveCv,
 };
 
 const corsHeaders = {
   "access-control-allow-origin": "*",
   "access-control-allow-headers": "authorization, content-type",
-  "access-control-allow-methods": "GET, POST, PATCH, OPTIONS",
+  "access-control-allow-methods": "GET, POST, PUT, PATCH, OPTIONS",
 };
 
 async function readBody(request: IncomingMessage): Promise<string> {

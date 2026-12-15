@@ -20,3 +20,12 @@ export const PDF_STYLE = {
   bulletIndent: 12,
   fileNameMaxLength: 100,
 };
+
+export const CV_UPLOAD = {
+  contentType: "application/pdf",
+  maxBytes: 1024 * 1024,
+  pdfMagicBytes: "%PDF-",
+  headerMaxLines: 6,
+  textMinLength: 200,
+  textMaxLength: 20_000,
+};
