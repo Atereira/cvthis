@@ -6,16 +6,47 @@
     "tagline": "Remote jobs scored against your CV.",
     "button": "Login with Google"
   },
+  "nav": {
+    "jobs": "Jobs",
+    "profile": "Profile",
+    "signOut": "Sign out"
+  },
   "jobs": {
     "title": "Your jobs",
-    "signOut": "Sign out",
     "loading": "Loading jobs…",
     "empty": "No matching jobs yet. New ones arrive daily.",
     "remote": "Remote"
   },
+  "profile": {
+    "title": "Your profile",
+    "uploadTitle": "Your CV",
+    "uploadHint": "Upload your CV as a PDF (max 1 MB). We read it, then you check what we found before saving.",
+    "chooseFile": "Choose PDF",
+    "reading": "Uploading and reading your CV…",
+    "reviewTitle": "Check what we found",
+    "reviewHint": "Contact details are kept apart and only added to your tailored PDFs, never sent to the AI.",
+    "name": "Name",
+    "email": "Email",
+    "phone": "Phone",
+    "location": "Location",
+    "links": "Links",
+    "linkLabel": "Label",
+    "addLink": "Add link",
+    "cvText": "CV text (used for scoring and tailoring)",
+    "save": "Save CV",
+    "saving": "Saving…",
+    "saved": "Saved. New scores use this CV from the next daily run."
+  },
   "errors": {
     "UNAUTHORIZED": "Your session expired. Please log in again.",
-    "API_ERROR": "Could not load jobs. Try again later.",
-    "UNKNOWN": "Something went wrong. Try again later."
+    "API_ERROR": "Something went wrong on our side. Try again later.",
+    "UNKNOWN": "Something went wrong. Try again later.",
+    "CV_TOO_LARGE": "This file is over 1 MB. Export a plain PDF and try again.",
+    "CV_NOT_PDF": "This file isn't a real PDF.",
+    "CV_NOT_FOUND": "The upload didn't arrive. Try again.",
+    "CV_UNREADABLE": "We couldn't read this PDF.",
+    "CV_NO_TEXT": "We found almost no text. Is it a scanned image? Upload a text PDF.",
+    "UPLOAD_FAILED": "The upload failed. Check your connection and try again.",
+    "INVALID_BODY": "Some fields are invalid. Check the email, links (https://) and CV text."
   }
 }

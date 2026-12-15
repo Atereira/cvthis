@@ -33,7 +33,7 @@ export const createCvUploadForm = withErrors(async (event) => {
 
   const upload = await createUploadForm(cvKey(userId), CV_UPLOAD.contentType, CV_UPLOAD.maxBytes);
 
-  return json(200, { upload });
+  return json(200, { upload, maxBytes: CV_UPLOAD.maxBytes });
 });
 
 export const parseCv = withErrors(async (event) => {

@@ -1,23 +1,16 @@
 import { useTranslation } from "react-i18next";
-import { useSession } from "../auth/useSession.ts";
+import { AppHeader } from "../layout/AppHeader.tsx";
 import { toErrorCode } from "../lib/error-code.ts";
 import { useSuggestions } from "./useSuggestions.ts";
 import { JobCard } from "./JobCard.tsx";
 
 export function JobsPage() {
   const { t } = useTranslation();
-  const { session, signOut } = useSession();
   const suggestions = useSuggestions();
 
   return (
     <main className="mx-auto max-w-3xl p-6">
-      <header className="mb-6 flex items-center gap-4">
-        <h1 className="flex-1 text-2xl font-bold text-slate-900">{t("jobs.title")}</h1>
-        <span className="text-sm text-slate-500">{session?.user.email}</span>
-        <button onClick={signOut} className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-100">
-          {t("jobs.signOut")}
-        </button>
-      </header>
+      <AppHeader title={t("jobs.title")} />
 
       {suggestions.isPending && <p className="text-slate-500">{t("jobs.loading")}</p>}
 

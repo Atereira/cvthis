@@ -4,6 +4,7 @@ const envSchema = z.object({
   VITE_SUPABASE_URL: z.url(),
   VITE_SUPABASE_PUBLISHABLE_KEY: z.string().startsWith("sb_publishable_"),
   VITE_API_URL: z.url(),
+  VITE_S3_PROXY_PATH: z.string().startsWith("/").optional(),
 });
 
 const parsed = envSchema.safeParse(import.meta.env);
