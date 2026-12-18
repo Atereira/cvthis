@@ -9,7 +9,7 @@ function emptyToUndefined(value: unknown) {
 
 const envSchema = z.object({
   DATABASE_URL_APP: z.url({ protocol: /^postgres(ql)?$/ }),
-  AI_PROVIDER: z.enum(["openai"]),
+  AI_PROVIDER: z.enum(["openai", "fake"]),
   OPENAI_API_KEY: z.string().min(1),
   SUPABASE_URL: z.url({ protocol: /^https$/ }),
   API_PORT: z.coerce.number().int().default(4000),
