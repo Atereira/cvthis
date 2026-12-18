@@ -31,6 +31,8 @@ export class JobAgentStack extends cdk.Stack {
     const bucket = new Bucket(this, "cvBucket", {
       blockPublicAccess: BlockPublicAccess.BLOCK_ALL,
       cors: [corsRule],
+      autoDeleteObjects: true,
+      removalPolicy: cdk.RemovalPolicy.DESTROY,
     });
 
     new cdk.CfnOutput(this, "ApiUrl", { value: httpApi.url! });

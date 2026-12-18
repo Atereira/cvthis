@@ -1,4 +1,4 @@
-const region = "eu-north-1";
+const region = "us-east-1";
 
 export const STORAGE = {
   region,
