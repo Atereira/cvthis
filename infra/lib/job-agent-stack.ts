@@ -3,6 +3,8 @@ import { Construct } from "constructs";
 import { Code, Function, Runtime } from "aws-cdk-lib/aws-lambda";
 import { HttpLambdaIntegration } from "aws-cdk-lib/aws-apigatewayv2-integrations";
 import { HttpApi, HttpMethod } from "aws-cdk-lib/aws-apigatewayv2";
+import { BlockPublicAccess, Bucket } from "aws-cdk-lib/aws-s3";
+import { corsRule } from "../config/config";
 
 export class JobAgentStack extends cdk.Stack {
   constructor(scope: Construct, id: string, props?: cdk.StackProps) {
@@ -24,6 +26,11 @@ export class JobAgentStack extends cdk.Stack {
       path: "/hello",
       methods: [HttpMethod.GET],
       integration: jobAgentHandlerIntegration,
+    });
+
+    const bucket = new Bucket(this, "cvBucket", {
+      blockPublicAccess: BlockPublicAccess.BLOCK_ALL,
+      cors: [corsRule],
     });
 
     new cdk.CfnOutput(this, "ApiUrl", { value: httpApi.url! });
