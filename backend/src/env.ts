@@ -13,7 +13,6 @@ const envSchema = z.object({
   OPENAI_API_KEY: z.string().min(1),
   SUPABASE_URL: z.url({ protocol: /^https$/ }),
   API_PORT: z.coerce.number().int().default(4000),
-  FRONTEND_ORIGIN: z.url({ protocol: /^https?$/ }).default("http://localhost:5173"),
   S3_BUCKET: z.string().regex(/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/),
   S3_ENDPOINT: z.preprocess(emptyToUndefined, z.url({ protocol: /^https?$/ }).optional()),
   S3_CA_CERT: z.preprocess(emptyToUndefined, z.string().optional()),

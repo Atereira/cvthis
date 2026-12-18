@@ -1,14 +1,10 @@
 import { readFileSync } from "node:fs";
 import { Agent } from "node:https";
 import {
-  CreateBucketCommand,
   GetObjectCommand,
-  HeadBucketCommand,
   NoSuchKey,
-  PutBucketCorsCommand,
   PutObjectCommand,
   S3Client,
-  S3ServiceException,
 } from "@aws-sdk/client-s3";
 import { createPresignedPost } from "@aws-sdk/s3-presigned-post";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
@@ -108,42 +104,4 @@ export async function readFile(key: string): Promise<StoredFile | null> {
     }
     throw error;
   }
-}
-
-export async function applyBucketCors() {
-  const command = new PutBucketCorsCommand({
-    Bucket: env.S3_BUCKET,
-    CORSConfiguration: {
-      CORSRules: [
-        {
-          AllowedOrigins: [env.FRONTEND_ORIGIN],
-          AllowedMethods: ["GET", "PUT", "POST"],
-          AllowedHeaders: ["content-type"],
-          MaxAgeSeconds: STORAGE.corsMaxAgeSeconds,
-        },
-      ],
-    },
-  });
-
-  await s3.send(command);
-}
-
-export async function ensureBucket(): Promise<"exists" | "created"> {
-  try {
-    await s3.send(new HeadBucketCommand({ Bucket: env.S3_BUCKET }));
-    return "exists";
-  } catch (error) {
-    const notFound = error instanceof S3ServiceException && error.$metadata.httpStatusCode === 404;
-    if (!notFound) {
-      throw error;
-    }
-  }
-
-  const command = new CreateBucketCommand({
-    Bucket: env.S3_BUCKET,
-    CreateBucketConfiguration: { LocationConstraint: STORAGE.region },
-  });
-  await s3.send(command);
-
-  return "created";
 }
