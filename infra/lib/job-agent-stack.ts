@@ -4,7 +4,7 @@ import { Code, Function, Runtime } from "aws-cdk-lib/aws-lambda";
 import { HttpLambdaIntegration } from "aws-cdk-lib/aws-apigatewayv2-integrations";
 import { HttpApi, HttpMethod } from "aws-cdk-lib/aws-apigatewayv2";
 import { BlockPublicAccess, Bucket } from "aws-cdk-lib/aws-s3";
-import { corsRule, supabaseUrl, secretParameters } from "../config/config";
+import { apiCors, corsRule, supabaseUrl, secretParameters } from "../config/config";
 import { NodejsFunction, OutputFormat } from "aws-cdk-lib/aws-lambda-nodejs";
 import { StringParameter } from "aws-cdk-lib/aws-ssm";
 
@@ -116,7 +116,9 @@ export class JobAgentStack extends cdk.Stack {
     bucket.grantPut(tailorCvHandler);
     bucket.grantRead(tailorCvHandler);
 
-    const httpApi = new HttpApi(this, "HttpApi");
+    const httpApi = new HttpApi(this, "HttpApi", {
+      corsPreflight: apiCors,
+    });
     const jobAgentHandlerIntegration = new HttpLambdaIntegration(
       "job-agent-handler",
       hello,
