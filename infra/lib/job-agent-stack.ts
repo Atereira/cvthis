@@ -25,6 +25,14 @@ export class JobAgentStack extends cdk.Stack {
       handler: "hello.handler",
     });
 
+    const lambdaEnvironment = {
+      AI_PROVIDER: "fake",
+      SUPABASE_URL: supabaseUrl,
+      S3_BUCKET: bucket.bucketName,
+      DATABASE_URL_APP_PARAMETER: secretParameters.databaseUrl,
+      OPENAI_API_KEY_PARAMETER: secretParameters.openaiApiKey,
+    };
+
     const getSuggestionsHandler = new NodejsFunction(
       this,
       "suggestions-function",
@@ -35,13 +43,7 @@ export class JobAgentStack extends cdk.Stack {
           format: OutputFormat.ESM,
         },
         handler: "getSuggestions",
-        environment: {
-          AI_PROVIDER: "fake",
-          SUPABASE_URL: supabaseUrl,
-          S3_BUCKET: bucket.bucketName,
-          DATABASE_URL_APP_PARAMETER: secretParameters.databaseUrl,
-          OPENAI_API_KEY_PARAMETER: secretParameters.openaiApiKey,
-        },
+        environment: lambdaEnvironment,
       },
     );
 
@@ -60,6 +62,59 @@ export class JobAgentStack extends cdk.Stack {
         { parameterName: secretParameters.openaiApiKey },
       );
     openaiApiKeyParameter.grantRead(getSuggestionsHandler);
+
+    const uploadFormHandler = new NodejsFunction(this, "upload-form-function", {
+      entry: "../backend/src/api/profile.ts",
+      depsLockFilePath: "../backend/package-lock.json",
+      bundling: {
+        format: OutputFormat.ESM,
+      },
+      handler: "createCvUploadForm",
+      environment: lambdaEnvironment,
+    });
+    databaseUrlParameter.grantRead(uploadFormHandler);
+    openaiApiKeyParameter.grantRead(uploadFormHandler);
+    bucket.grantPut(uploadFormHandler);
+
+    const parseCvHandler = new NodejsFunction(this, "parse-cv-function", {
+      entry: "../backend/src/api/profile.ts",
+      depsLockFilePath: "../backend/package-lock.json",
+      bundling: {
+        format: OutputFormat.ESM,
+      },
+      handler: "parseCv",
+      environment: lambdaEnvironment,
+    });
+    databaseUrlParameter.grantRead(parseCvHandler);
+    openaiApiKeyParameter.grantRead(parseCvHandler);
+    bucket.grantRead(parseCvHandler);
+
+    const saveCvHandler = new NodejsFunction(this, "save-cv-function", {
+      entry: "../backend/src/api/profile.ts",
+      depsLockFilePath: "../backend/package-lock.json",
+      bundling: {
+        format: OutputFormat.ESM,
+      },
+      handler: "saveCv",
+      environment: lambdaEnvironment,
+    });
+    databaseUrlParameter.grantRead(saveCvHandler);
+    openaiApiKeyParameter.grantRead(saveCvHandler);
+
+    const tailorCvHandler = new NodejsFunction(this, "tailor-cv-function", {
+      entry: "../backend/src/api/tailor.ts",
+      depsLockFilePath: "../backend/package-lock.json",
+      bundling: {
+        format: OutputFormat.ESM,
+      },
+      handler: "tailorCv",
+      timeout: cdk.Duration.seconds(29),
+      environment: lambdaEnvironment,
+    });
+    databaseUrlParameter.grantRead(tailorCvHandler);
+    openaiApiKeyParameter.grantRead(tailorCvHandler);
+    bucket.grantPut(tailorCvHandler);
+    bucket.grantRead(tailorCvHandler);
 
     const httpApi = new HttpApi(this, "HttpApi");
     const jobAgentHandlerIntegration = new HttpLambdaIntegration(
@@ -82,6 +137,48 @@ export class JobAgentStack extends cdk.Stack {
       path: "/suggestions",
       methods: [HttpMethod.GET],
       integration: getSuggestionsIntegration,
+    });
+
+    const uploadFormIntegration = new HttpLambdaIntegration(
+      "upload-form-integration",
+      uploadFormHandler,
+    );
+    const parseCvIntegration = new HttpLambdaIntegration(
+      "parse-cv-integration",
+      parseCvHandler,
+    );
+    const saveCvIntegration = new HttpLambdaIntegration(
+      "save-cv-integration",
+      saveCvHandler,
+    );
+
+    httpApi.addRoutes({
+      path: "/profile/cv/upload-form",
+      methods: [HttpMethod.POST],
+      integration: uploadFormIntegration,
+    });
+
+    httpApi.addRoutes({
+      path: "/profile/cv/parse",
+      methods: [HttpMethod.POST],
+      integration: parseCvIntegration,
+    });
+
+    httpApi.addRoutes({
+      path: "/profile/cv",
+      methods: [HttpMethod.PUT],
+      integration: saveCvIntegration,
+    });
+
+    const tailorCvIntegration = new HttpLambdaIntegration(
+      "tailor-cv-integration",
+      tailorCvHandler,
+    );
+
+    httpApi.addRoutes({
+      path: "/suggestions/{jobId}/tailor",
+      methods: [HttpMethod.POST],
+      integration: tailorCvIntegration,
     });
 
     new cdk.CfnOutput(this, "ApiUrl", { value: httpApi.url! });
