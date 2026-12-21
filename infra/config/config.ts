@@ -5,3 +5,11 @@ export const corsRule: CorsRule = {
   allowedOrigins: ["http://localhost:5173"],
   maxAge: 60,
 };
+
+// Parameter Store paths of the secrets
+export const secretParameters = {
+  databaseUrl: "/job-agent/database-url",
+  openaiApiKey: "/job-agent/openai-api-key",
+};
+
+export const supabaseUrl = "https://jyqynwhxmyezmjxpjdqu.supabase.co";
