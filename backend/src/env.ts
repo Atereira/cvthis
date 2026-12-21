@@ -1,4 +1,15 @@
+import { GetParametersCommand, SSMClient } from "@aws-sdk/client-ssm";
 import { z } from "zod";
+
+const SECRET_PARAMETERS = {
+  DATABASE_URL_APP: "DATABASE_URL_APP_PARAMETER",
+  OPENAI_API_KEY: "OPENAI_API_KEY_PARAMETER",
+};
+
+type WantedSecret = {
+  variable: string;
+  parameterName: string;
+};
 
 function emptyToUndefined(value: unknown) {
   if (value === "") {
@@ -18,7 +29,44 @@ const envSchema = z.object({
   S3_CA_CERT: z.preprocess(emptyToUndefined, z.string().optional()),
 });
 
-const parsed = envSchema.safeParse(process.env);
+function findWantedSecrets(): WantedSecret[] {
+  const wanted: WantedSecret[] = [];
+  for (const [variable, nameVariable] of Object.entries(SECRET_PARAMETERS)) {
+    const parameterName = process.env[nameVariable];
+    if (parameterName !== undefined && parameterName !== "") {
+      wanted.push({ variable, parameterName });
+    }
+  }
+  return wanted;
+}
+
+async function readSecretsFromParameterStore(): Promise<Record<string, string>> {
+  const wanted = findWantedSecrets();
+  if (wanted.length === 0) {
+    return {};
+  }
+
+  const client = new SSMClient({});
+  const command = new GetParametersCommand({
+    Names: wanted.map((secret) => secret.parameterName),
+    WithDecryption: true,
+  });
+  const response = await client.send(command);
+  const parameters = response.Parameters ?? [];
+
+  const secrets: Record<string, string> = {};
+  for (const secret of wanted) {
+    const parameter = parameters.find((found) => found.Name === secret.parameterName);
+    if (parameter === undefined || parameter.Value === undefined) {
+      throw new Error(`Missing in Parameter Store: ${secret.parameterName} (for ${secret.variable})`);
+    }
+    secrets[secret.variable] = parameter.Value;
+  }
+  return secrets;
+}
+
+const secrets = await readSecretsFromParameterStore();
+const parsed = envSchema.safeParse({ ...process.env, ...secrets });
 
 if (!parsed.success) {
   const problems = parsed.error.issues

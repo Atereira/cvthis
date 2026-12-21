@@ -18,6 +18,7 @@
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1189.0",
+    "@aws-sdk/client-ssm": "^3.1194.0",
     "@aws-sdk/s3-presigned-post": "^3.1190.0",
     "@aws-sdk/s3-request-presigner": "^3.1189.0",
     "drizzle-orm": "^0.45.4",
