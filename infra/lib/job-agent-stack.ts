@@ -4,7 +4,12 @@ import { Code, Function, Runtime } from "aws-cdk-lib/aws-lambda";
 import { HttpLambdaIntegration } from "aws-cdk-lib/aws-apigatewayv2-integrations";
 import { HttpApi, HttpMethod } from "aws-cdk-lib/aws-apigatewayv2";
 import { BlockPublicAccess, Bucket } from "aws-cdk-lib/aws-s3";
-import { apiCors, corsRule, supabaseUrl, secretParameters } from "../config/config";
+import {
+  apiCors,
+  corsRule,
+  supabaseUrl,
+  secretParameters,
+} from "../config/config";
 import { NodejsFunction, OutputFormat } from "aws-cdk-lib/aws-lambda-nodejs";
 import { StringParameter } from "aws-cdk-lib/aws-ssm";
 
@@ -33,15 +38,19 @@ export class JobAgentStack extends cdk.Stack {
       OPENAI_API_KEY_PARAMETER: secretParameters.openaiApiKey,
     };
 
+    const lambdaBundling = {
+      format: OutputFormat.ESM,
+      banner:
+        "import { createRequire as bannerCreateRequire } from 'module'; const require = bannerCreateRequire(import.meta.url);",
+    };
+
     const getSuggestionsHandler = new NodejsFunction(
       this,
       "suggestions-function",
       {
         entry: "../backend/src/api/suggestions.ts",
         depsLockFilePath: "../backend/package-lock.json",
-        bundling: {
-          format: OutputFormat.ESM,
-        },
+        bundling: lambdaBundling,
         handler: "getSuggestions",
         environment: lambdaEnvironment,
       },
@@ -66,9 +75,7 @@ export class JobAgentStack extends cdk.Stack {
     const uploadFormHandler = new NodejsFunction(this, "upload-form-function", {
       entry: "../backend/src/api/profile.ts",
       depsLockFilePath: "../backend/package-lock.json",
-      bundling: {
-        format: OutputFormat.ESM,
-      },
+      bundling: lambdaBundling,
       handler: "createCvUploadForm",
       environment: lambdaEnvironment,
     });
@@ -79,9 +86,7 @@ export class JobAgentStack extends cdk.Stack {
     const parseCvHandler = new NodejsFunction(this, "parse-cv-function", {
       entry: "../backend/src/api/profile.ts",
       depsLockFilePath: "../backend/package-lock.json",
-      bundling: {
-        format: OutputFormat.ESM,
-      },
+      bundling: lambdaBundling,
       handler: "parseCv",
       environment: lambdaEnvironment,
     });
@@ -92,9 +97,7 @@ export class JobAgentStack extends cdk.Stack {
     const saveCvHandler = new NodejsFunction(this, "save-cv-function", {
       entry: "../backend/src/api/profile.ts",
       depsLockFilePath: "../backend/package-lock.json",
-      bundling: {
-        format: OutputFormat.ESM,
-      },
+      bundling: lambdaBundling,
       handler: "saveCv",
       environment: lambdaEnvironment,
     });
@@ -104,9 +107,7 @@ export class JobAgentStack extends cdk.Stack {
     const tailorCvHandler = new NodejsFunction(this, "tailor-cv-function", {
       entry: "../backend/src/api/tailor.ts",
       depsLockFilePath: "../backend/package-lock.json",
-      bundling: {
-        format: OutputFormat.ESM,
-      },
+      bundling: { ...lambdaBundling, nodeModules: ["pdfkit"] },
       handler: "tailorCv",
       timeout: cdk.Duration.seconds(29),
       environment: lambdaEnvironment,
