@@ -14,6 +14,10 @@ import { NodejsFunction, OutputFormat } from "aws-cdk-lib/aws-lambda-nodejs";
 import { StringParameter } from "aws-cdk-lib/aws-ssm";
 import { LambdaInvoke } from "aws-cdk-lib/aws-scheduler-targets";
 import { Schedule, ScheduleExpression } from "aws-cdk-lib/aws-scheduler";
+import { Topic } from "aws-cdk-lib/aws-sns";
+import { EmailSubscription } from "aws-cdk-lib/aws-sns-subscriptions";
+import { SnsAction } from "aws-cdk-lib/aws-cloudwatch-actions";
+import { TreatMissingData } from "aws-cdk-lib/aws-cloudwatch";
 
 export class JobAgentStack extends cdk.Stack {
   constructor(scope: Construct, id: string, props?: cdk.StackProps) {
@@ -150,6 +154,20 @@ export class JobAgentStack extends cdk.Stack {
       target: dailyJobHandlerTarget,
       description: "Daily fetching job entries"
     })
+
+    const alarmTopic = new Topic(this, "daily-job-alarm-topic");
+    const alarmEmail = new cdk.CfnParameter(this, "AlarmEmail");
+    alarmTopic.addSubscription(new EmailSubscription(alarmEmail.valueAsString));
+
+    const dailyJobAlarm = dailyJobHandler
+      .metricErrors()
+      .createAlarm(this, "DailyCronAlarm", {
+        threshold: 1,
+        evaluationPeriods: 1,
+        treatMissingData: TreatMissingData.NOT_BREACHING,
+      });
+    dailyJobAlarm.addAlarmAction(new SnsAction(alarmTopic));
+    
 
     const httpApi = new HttpApi(this, "HttpApi", {
       corsPreflight: apiCors,
