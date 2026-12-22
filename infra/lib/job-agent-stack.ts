@@ -12,6 +12,8 @@ import {
 } from "../config/config";
 import { NodejsFunction, OutputFormat } from "aws-cdk-lib/aws-lambda-nodejs";
 import { StringParameter } from "aws-cdk-lib/aws-ssm";
+import { LambdaInvoke } from "aws-cdk-lib/aws-scheduler-targets";
+import { Schedule, ScheduleExpression } from "aws-cdk-lib/aws-scheduler";
 
 export class JobAgentStack extends cdk.Stack {
   constructor(scope: Construct, id: string, props?: cdk.StackProps) {
@@ -116,6 +118,34 @@ export class JobAgentStack extends cdk.Stack {
     openaiApiKeyParameter.grantRead(tailorCvHandler);
     bucket.grantPut(tailorCvHandler);
     bucket.grantRead(tailorCvHandler);
+
+    const dailyJobHandler = new NodejsFunction(
+      this,
+      "daily-job-fetch-function",
+      {
+        entry: "../backend/src/jobs/daily.ts",
+        depsLockFilePath: "../backend/package-lock.json",
+        bundling: lambdaBundling,
+        handler: "runDailyJob",
+        environment: lambdaEnvironment,
+        retryAttempts: 0,
+        timeout: cdk.Duration.minutes(5)
+      },
+    );
+    databaseUrlParameter.grantRead(dailyJobHandler);
+    openaiApiKeyParameter.grantRead(dailyJobHandler);
+
+    const dailyJobHandlerTarget = new LambdaInvoke(dailyJobHandler)
+
+    new Schedule(this,"DailyJobSchedule", {
+      schedule: ScheduleExpression.cron({
+        minute: "0",
+        hour: "7",
+        timeZone: cdk.TimeZone.EUROPE_SOFIA
+      }),
+      target: dailyJobHandlerTarget,
+      description: "Daily fetching job entries"
+    })
 
     const httpApi = new HttpApi(this, "HttpApi", {
       corsPreflight: apiCors,
