@@ -54,6 +54,7 @@ export class JobAgentStack extends cdk.Stack {
         depsLockFilePath: "../backend/package-lock.json",
         bundling: lambdaBundling,
         handler: "getSuggestions",
+        timeout: cdk.Duration.seconds(10),
         environment: lambdaEnvironment,
       },
     );
@@ -79,6 +80,7 @@ export class JobAgentStack extends cdk.Stack {
       depsLockFilePath: "../backend/package-lock.json",
       bundling: lambdaBundling,
       handler: "createCvUploadForm",
+      timeout: cdk.Duration.seconds(10),
       environment: lambdaEnvironment,
     });
     databaseUrlParameter.grantRead(uploadFormHandler);
@@ -90,6 +92,7 @@ export class JobAgentStack extends cdk.Stack {
       depsLockFilePath: "../backend/package-lock.json",
       bundling: lambdaBundling,
       handler: "parseCv",
+      timeout: cdk.Duration.seconds(10),
       environment: lambdaEnvironment,
     });
     databaseUrlParameter.grantRead(parseCvHandler);
@@ -101,6 +104,7 @@ export class JobAgentStack extends cdk.Stack {
       depsLockFilePath: "../backend/package-lock.json",
       bundling: lambdaBundling,
       handler: "saveCv",
+      timeout: cdk.Duration.seconds(10),
       environment: lambdaEnvironment,
     });
     databaseUrlParameter.grantRead(saveCvHandler);
