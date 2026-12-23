@@ -1,6 +1,5 @@
 import * as cdk from "aws-cdk-lib/core";
 import { Construct } from "constructs";
-import { Code, Function, Runtime } from "aws-cdk-lib/aws-lambda";
 import { HttpLambdaIntegration } from "aws-cdk-lib/aws-apigatewayv2-integrations";
 import { HttpApi, HttpMethod } from "aws-cdk-lib/aws-apigatewayv2";
 import { BlockPublicAccess, Bucket } from "aws-cdk-lib/aws-s3";
@@ -30,12 +29,6 @@ export class JobAgentStack extends cdk.Stack {
       removalPolicy: cdk.RemovalPolicy.DESTROY,
     });
 
-    const hello = new Function(this, "HelloHandler", {
-      runtime: Runtime.NODEJS_24_X,
-      code: Code.fromAsset("lambda"),
-      handler: "hello.handler",
-    });
-
     const lambdaEnvironment = {
       AI_PROVIDER: "fake",
       SUPABASE_URL: supabaseUrl,
@@ -60,6 +53,7 @@ export class JobAgentStack extends cdk.Stack {
         handler: "getSuggestions",
         timeout: cdk.Duration.seconds(10),
         environment: lambdaEnvironment,
+        memorySize: 512
       },
     );
 
@@ -86,6 +80,7 @@ export class JobAgentStack extends cdk.Stack {
       handler: "createCvUploadForm",
       timeout: cdk.Duration.seconds(10),
       environment: lambdaEnvironment,
+      memorySize: 512,
     });
     databaseUrlParameter.grantRead(uploadFormHandler);
     openaiApiKeyParameter.grantRead(uploadFormHandler);
@@ -98,6 +93,7 @@ export class JobAgentStack extends cdk.Stack {
       handler: "parseCv",
       timeout: cdk.Duration.seconds(10),
       environment: lambdaEnvironment,
+      memorySize: 512,
     });
     databaseUrlParameter.grantRead(parseCvHandler);
     openaiApiKeyParameter.grantRead(parseCvHandler);
@@ -110,6 +106,7 @@ export class JobAgentStack extends cdk.Stack {
       handler: "saveCv",
       timeout: cdk.Duration.seconds(10),
       environment: lambdaEnvironment,
+      memorySize: 512,
     });
     databaseUrlParameter.grantRead(saveCvHandler);
     openaiApiKeyParameter.grantRead(saveCvHandler);
@@ -121,6 +118,7 @@ export class JobAgentStack extends cdk.Stack {
       handler: "tailorCv",
       timeout: cdk.Duration.seconds(29),
       environment: lambdaEnvironment,
+      memorySize: 512,
     });
     databaseUrlParameter.grantRead(tailorCvHandler);
     openaiApiKeyParameter.grantRead(tailorCvHandler);
@@ -137,7 +135,8 @@ export class JobAgentStack extends cdk.Stack {
         handler: "runDailyJob",
         environment: lambdaEnvironment,
         retryAttempts: 0,
-        timeout: cdk.Duration.minutes(5)
+        timeout: cdk.Duration.minutes(5),
+        memorySize: 512
       },
     );
     databaseUrlParameter.grantRead(dailyJobHandler);
@@ -172,21 +171,11 @@ export class JobAgentStack extends cdk.Stack {
     const httpApi = new HttpApi(this, "HttpApi", {
       corsPreflight: apiCors,
     });
-    const jobAgentHandlerIntegration = new HttpLambdaIntegration(
-      "job-agent-handler",
-      hello,
-    );
 
     const getSuggestionsIntegration = new HttpLambdaIntegration(
       "suggestions-integration",
       getSuggestionsHandler,
     );
-
-    httpApi.addRoutes({
-      path: "/hello",
-      methods: [HttpMethod.GET],
-      integration: jobAgentHandlerIntegration,
-    });
 
     httpApi.addRoutes({
       path: "/suggestions",
