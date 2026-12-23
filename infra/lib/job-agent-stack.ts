@@ -17,6 +17,7 @@ import { Topic } from "aws-cdk-lib/aws-sns";
 import { EmailSubscription } from "aws-cdk-lib/aws-sns-subscriptions";
 import { SnsAction } from "aws-cdk-lib/aws-cloudwatch-actions";
 import { TreatMissingData } from "aws-cdk-lib/aws-cloudwatch";
+import { LogGroup, RetentionDays } from "aws-cdk-lib/aws-logs";
 
 export class JobAgentStack extends cdk.Stack {
   constructor(scope: Construct, id: string, props?: cdk.StackProps) {
@@ -43,6 +44,10 @@ export class JobAgentStack extends cdk.Stack {
         "import { createRequire as bannerCreateRequire } from 'module'; const require = bannerCreateRequire(import.meta.url);",
     };
 
+    const getSuggestionsLogGroup = new LogGroup(this, "suggestions-function-logs", {
+      retention: RetentionDays.ONE_WEEK
+    })
+
     const getSuggestionsHandler = new NodejsFunction(
       this,
       "suggestions-function",
@@ -53,7 +58,8 @@ export class JobAgentStack extends cdk.Stack {
         handler: "getSuggestions",
         timeout: cdk.Duration.seconds(10),
         environment: lambdaEnvironment,
-        memorySize: 512
+        memorySize: 512,
+        logGroup: getSuggestionsLogGroup,
       },
     );
 
@@ -73,6 +79,14 @@ export class JobAgentStack extends cdk.Stack {
       );
     openaiApiKeyParameter.grantRead(getSuggestionsHandler);
 
+    const uploadFormHandlerLogGroup = new LogGroup(
+      this,
+      "upload-form-function-logs",
+      {
+        retention: RetentionDays.ONE_WEEK,
+      },
+    );
+  
     const uploadFormHandler = new NodejsFunction(this, "upload-form-function", {
       entry: "../backend/src/api/profile.ts",
       depsLockFilePath: "../backend/package-lock.json",
@@ -81,10 +95,19 @@ export class JobAgentStack extends cdk.Stack {
       timeout: cdk.Duration.seconds(10),
       environment: lambdaEnvironment,
       memorySize: 512,
+      logGroup: uploadFormHandlerLogGroup,
     });
     databaseUrlParameter.grantRead(uploadFormHandler);
     openaiApiKeyParameter.grantRead(uploadFormHandler);
     bucket.grantPut(uploadFormHandler);
+
+    const parseCvHandlerLogGroup = new LogGroup(
+      this,
+      "parse-cv-function-logs",
+      {
+        retention: RetentionDays.ONE_WEEK,
+      },
+    );
 
     const parseCvHandler = new NodejsFunction(this, "parse-cv-function", {
       entry: "../backend/src/api/profile.ts",
@@ -94,10 +117,15 @@ export class JobAgentStack extends cdk.Stack {
       timeout: cdk.Duration.seconds(10),
       environment: lambdaEnvironment,
       memorySize: 512,
+      logGroup: parseCvHandlerLogGroup,
     });
     databaseUrlParameter.grantRead(parseCvHandler);
     openaiApiKeyParameter.grantRead(parseCvHandler);
     bucket.grantRead(parseCvHandler);
+
+    const saveCvHandlerLogGroup = new LogGroup(this, "save-cv-function-logs", {
+      retention: RetentionDays.ONE_WEEK,
+    });
 
     const saveCvHandler = new NodejsFunction(this, "save-cv-function", {
       entry: "../backend/src/api/profile.ts",
@@ -107,9 +135,14 @@ export class JobAgentStack extends cdk.Stack {
       timeout: cdk.Duration.seconds(10),
       environment: lambdaEnvironment,
       memorySize: 512,
+      logGroup: saveCvHandlerLogGroup
     });
     databaseUrlParameter.grantRead(saveCvHandler);
     openaiApiKeyParameter.grantRead(saveCvHandler);
+
+    const tailorCvHandlerLogGroup = new LogGroup(this, "tailor-cv-function-logs", {
+      retention: RetentionDays.ONE_WEEK,
+    });
 
     const tailorCvHandler = new NodejsFunction(this, "tailor-cv-function", {
       entry: "../backend/src/api/tailor.ts",
@@ -119,11 +152,20 @@ export class JobAgentStack extends cdk.Stack {
       timeout: cdk.Duration.seconds(29),
       environment: lambdaEnvironment,
       memorySize: 512,
+      logGroup: tailorCvHandlerLogGroup
     });
     databaseUrlParameter.grantRead(tailorCvHandler);
     openaiApiKeyParameter.grantRead(tailorCvHandler);
     bucket.grantPut(tailorCvHandler);
     bucket.grantRead(tailorCvHandler);
+
+    const dailyJobHandlerLogGroup = new LogGroup(
+      this,
+      "daily-job-fetch-function-logs",
+      {
+        retention: RetentionDays.TWO_WEEKS,
+      },
+    );
 
     const dailyJobHandler = new NodejsFunction(
       this,
@@ -136,7 +178,8 @@ export class JobAgentStack extends cdk.Stack {
         environment: lambdaEnvironment,
         retryAttempts: 0,
         timeout: cdk.Duration.minutes(5),
-        memorySize: 512
+        memorySize: 512,
+        logGroup: dailyJobHandlerLogGroup,
       },
     );
     databaseUrlParameter.grantRead(dailyJobHandler);
