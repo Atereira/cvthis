@@ -15,7 +15,20 @@ export function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+function databaseErrorCode(error: Error): string {
+  const cause = error.cause;
+  if (cause instanceof Error && "code" in cause) {
+    return String(cause.code);
+  }
+  return "UNKNOWN";
+}
+
 export function errorMessage(error: unknown): string {
+  // A failed query's message includes its values (CV text, phone, email).
+  // Checked by shape: instanceof misses errors from a second copy of the library.
+  if (error instanceof Error && "query" in error && "params" in error) {
+    return `Query failed (${databaseErrorCode(error)}): ${error.query}`;
+  }
   if (error instanceof Error) {
     return error.message;
   }
