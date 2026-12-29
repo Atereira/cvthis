@@ -45,7 +45,8 @@ export class JobAgentStack extends cdk.Stack {
     };
 
     const getSuggestionsLogGroup = new LogGroup(this, "suggestions-function-logs", {
-      retention: RetentionDays.ONE_WEEK
+      retention: RetentionDays.ONE_WEEK,
+      removalPolicy: cdk.RemovalPolicy.DESTROY,
     })
 
     const getSuggestionsHandler = new NodejsFunction(
@@ -84,6 +85,7 @@ export class JobAgentStack extends cdk.Stack {
       "upload-form-function-logs",
       {
         retention: RetentionDays.ONE_WEEK,
+        removalPolicy: cdk.RemovalPolicy.DESTROY,
       },
     );
   
@@ -106,6 +108,7 @@ export class JobAgentStack extends cdk.Stack {
       "parse-cv-function-logs",
       {
         retention: RetentionDays.ONE_WEEK,
+        removalPolicy: cdk.RemovalPolicy.DESTROY,
       },
     );
 
@@ -125,6 +128,7 @@ export class JobAgentStack extends cdk.Stack {
 
     const saveCvHandlerLogGroup = new LogGroup(this, "save-cv-function-logs", {
       retention: RetentionDays.ONE_WEEK,
+      removalPolicy: cdk.RemovalPolicy.DESTROY,
     });
 
     const saveCvHandler = new NodejsFunction(this, "save-cv-function", {
@@ -142,6 +146,7 @@ export class JobAgentStack extends cdk.Stack {
 
     const tailorCvHandlerLogGroup = new LogGroup(this, "tailor-cv-function-logs", {
       retention: RetentionDays.ONE_WEEK,
+      removalPolicy: cdk.RemovalPolicy.DESTROY,
     });
 
     const tailorCvHandler = new NodejsFunction(this, "tailor-cv-function", {
@@ -164,6 +169,7 @@ export class JobAgentStack extends cdk.Stack {
       "daily-job-fetch-function-logs",
       {
         retention: RetentionDays.TWO_WEEKS,
+        removalPolicy: cdk.RemovalPolicy.DESTROY,
       },
     );
 

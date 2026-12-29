@@ -46,6 +46,7 @@ export function createOpenAiProvider(apiKey: string, models: OpenAiModels): AiPr
     try {
       response = await client.responses.parse({
         model: request.model,
+        store: false,
         input: [
           { role: "system", content: request.instructions },
           { role: "user", content: request.message },
