@@ -1,9 +1,10 @@
 export const PDF_STYLE = {
   pageSize: "A4",
   margin: 50,
+  // Relative to the working directory: backend/ locally, the bundle folder on Lambda.
   fonts: {
-    regular: "Helvetica",
-    bold: "Helvetica-Bold",
+    regular: "assets/fonts/Arimo-Regular.ttf",
+    bold: "assets/fonts/Arimo-Bold.ttf",
   },
   sizes: {
     name: 20,

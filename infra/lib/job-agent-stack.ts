@@ -152,7 +152,17 @@ export class JobAgentStack extends cdk.Stack {
     const tailorCvHandler = new NodejsFunction(this, "tailor-cv-function", {
       entry: "../backend/src/api/tailor.ts",
       depsLockFilePath: "../backend/package-lock.json",
-      bundling: { ...lambdaBundling, nodeModules: ["pdfkit"] },
+      bundling: {
+        ...lambdaBundling,
+        nodeModules: ["pdfkit"],
+        commandHooks: {
+          beforeBundling: () => [],
+          beforeInstall: () => [],
+          afterBundling: (inputDir, outputDir) => [
+            `node -e "fs.cpSync(process.argv[1], process.argv[2], { recursive: true })" "${inputDir}/assets" "${outputDir}/assets"`,
+          ],
+        },
+      },
       handler: "tailorCv",
       timeout: cdk.Duration.seconds(29),
       environment: lambdaEnvironment,

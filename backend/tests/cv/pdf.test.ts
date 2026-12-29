@@ -60,6 +60,21 @@ describe("buildCvPdf", () => {
     expect(text).toContain("Bulgarian (native)");
   });
 
+  it("keeps Bulgarian text readable", async () => {
+    const bulgarianCv: TailoredCv = {
+      headline: "Софтуерен инженер",
+      sections: [{ title: "Умения", type: "skills", items: ["Езици: български, English"], entries: [] }],
+      changes: [],
+    };
+    const bytes = await buildCvPdf(bulgarianCv, { ...contact, name: "Мария Петрова" });
+    const text = await readPdfText(bytes);
+
+    expect(text).toContain("Мария Петрова");
+    expect(text).toContain("Софтуерен инженер");
+    expect(text).toContain("УМЕНИЯ");
+    expect(text).toContain("български, English");
+  });
+
   it("keeps the sections in the given order", async () => {
     const bytes = await buildCvPdf(cv, contact);
     const text = await readPdfText(bytes);
