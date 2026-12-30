@@ -1,4 +1,4 @@
-import { SKILL_ALIASES } from "./config.ts";
+import { KNOWN_SKILLS, SKILL_ALIASES } from "./config.ts";
 
 export type JobText = { id: number; title: string; description: string | null };
 export type NewSuggestion = { jobId: number; matched: string[] };
@@ -20,6 +20,10 @@ export function matchSkills(stack: string[], jobText: string): string[] {
     const aliases = aliasesOf(skill);
     return aliases.some((alias) => mentions(jobText, alias));
   });
+}
+
+export function findSkills(cvText: string): string[] {
+  return matchSkills(KNOWN_SKILLS, cvText);
 }
 
 export function pickSuggestions(stack: string[], jobs: JobText[]): NewSuggestion[] {

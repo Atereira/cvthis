@@ -37,10 +37,16 @@
     "links": "Links",
     "linkLabel": "Label",
     "addLink": "Add link",
+    "skills": "Your skills",
+    "skillsHint": "You get jobs that mention at least one of these.",
+    "skillPlaceholder": "Type a skill",
+    "addSkill": "Add",
+    "removeSkill": "Remove {{skill}}",
+    "skillsRequired": "Add at least one skill, or you won't get any jobs.",
     "cvText": "CV text (used for scoring and tailoring)",
     "save": "Save CV",
     "saving": "Saving…",
-    "saved": "Saved. New scores use this CV from the next daily run."
+    "saved": "Saved. New jobs and scores use it from the next daily run."
   },
   "errors": {
     "UNAUTHORIZED": "Your session expired. Please log in again.",

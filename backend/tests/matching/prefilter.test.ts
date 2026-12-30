@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { matchSkills, pickSuggestions } from "../../src/matching/prefilter.ts";
+import { findSkills, matchSkills, pickSuggestions } from "../../src/matching/prefilter.ts";
 
 describe("matchSkills", () => {
   it("matches any spelling of the same skill, both ways", () => {
@@ -49,5 +49,13 @@ describe("pickSuggestions", () => {
 
   it("suggests nothing when the stack is empty", () => {
     expect(pickSuggestions([], [{ id: 1, title: "Node.js Developer", description: null }])).toEqual([]);
+  });
+});
+
+describe("findSkills", () => {
+  it("finds known skills in a CV and leaves out the rest", () => {
+    const cvText = "Built apps with TS, React.js, NodeJS and Next.js. Deployed to Amazon Web Services. Likes javanese coffee.";
+
+    expect(findSkills(cvText)).toEqual(["JavaScript", "Node.js", "React", "Next.js", "AWS"]);
   });
 });

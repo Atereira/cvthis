@@ -19,6 +19,7 @@ export const contactSchema = z.object({
 export const parsedCvSchema = z.object({
   cvText: z.string(),
   contact: contactSchema,
+  techStack: z.array(z.string()),
 });
 
 export type UploadForm = z.infer<typeof uploadFormResponseSchema>["upload"];

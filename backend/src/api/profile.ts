@@ -6,14 +6,19 @@ import { isPdf, readPdfText } from "../cv/read-pdf.ts";
 import { cvContactSchema } from "../cv/types.ts";
 import { db } from "../db/client.ts";
 import { jobSuggestions, profiles } from "../db/schema.ts";
+import { TECH_STACK_LIMITS } from "../matching/config.ts";
+import { findSkills } from "../matching/prefilter.ts";
 import { createUploadForm, deleteFile, readFile } from "../storage/s3.ts";
 import { errorMessage, log } from "../utils/helpers.ts";
 import { getUserId } from "./core/auth.ts";
 import { ApiError, json, withErrors } from "./core/with-errors.ts";
 
+const skillSchema = z.string().trim().min(1).max(TECH_STACK_LIMITS.maxSkillLength);
+
 const saveCvSchema = z.object({
   cvText: z.string().trim().min(CV_UPLOAD.textMinLength).max(CV_UPLOAD.textMaxLength),
   contact: cvContactSchema,
+  techStack: z.array(skillSchema).min(1).max(TECH_STACK_LIMITS.maxSkills),
 });
 
 function cvKey(userId: string): string {
@@ -88,7 +93,7 @@ export const parseCv = withErrors(async (event) => {
     throw new ApiError(422, "CV_NO_TEXT");
   }
 
-  return json(200, split);
+  return json(200, { ...split, techStack: findSkills(split.cvText) });
 });
 
 export const saveCv = withErrors(async (event) => {
@@ -105,6 +110,7 @@ export const saveCv = withErrors(async (event) => {
     .set({
       cvText: parsed.data.cvText,
       cvContact: parsed.data.contact,
+      techStack: parsed.data.techStack,
       cvPdfPath: cvKey(userId),
     })
     .where(eq(profiles.id, userId));

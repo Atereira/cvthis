@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { toErrorCode } from "../lib/error-code.ts";
 import type { Contact, ParsedCv } from "./types.ts";
@@ -26,6 +26,8 @@ export function CvReviewForm({ parsed }: { parsed: ParsedCv }) {
   const [location, setLocation] = useState(parsed.contact.location ?? "");
   const [links, setLinks] = useState<LinkRow[]>(parsed.contact.links);
   const [cvText, setCvText] = useState(parsed.cvText);
+  const [techStack, setTechStack] = useState(parsed.techStack);
+  const [newSkill, setNewSkill] = useState("");
 
   function updateLink(index: number, changes: Partial<LinkRow>) {
     const updated = links.map((link, position) => {
@@ -45,6 +47,26 @@ export function CvReviewForm({ parsed }: { parsed: ParsedCv }) {
     setLinks([...links, { label: "", url: "" }]);
   }
 
+  function addSkill() {
+    const skill = newSkill.trim();
+    const alreadyAdded = techStack.some((added) => added.toLowerCase() === skill.toLowerCase());
+    if (skill !== "" && !alreadyAdded) {
+      setTechStack([...techStack, skill]);
+    }
+    setNewSkill("");
+  }
+
+  function removeSkill(skill: string) {
+    setTechStack(techStack.filter((added) => added !== skill));
+  }
+
+  function handleSkillKeyDown(event: KeyboardEvent) {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      addSkill();
+    }
+  }
+
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
 
@@ -57,7 +79,7 @@ export function CvReviewForm({ parsed }: { parsed: ParsedCv }) {
       links: filledLinks.map((link) => ({ label: link.label.trim(), url: link.url.trim() })),
     };
 
-    save.mutate({ cvText, contact });
+    save.mutate({ cvText, contact, techStack });
   }
 
   return (
@@ -113,6 +135,41 @@ export function CvReviewForm({ parsed }: { parsed: ParsedCv }) {
         </button>
       </div>
 
+      <div className="text-sm text-slate-700">
+        {t("profile.skills")}
+        <p className="text-slate-500">{t("profile.skillsHint")}</p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {techStack.map((skill) => (
+            <span key={skill} className="rounded-full bg-emerald-50 px-3 py-1 text-emerald-800">
+              {skill}
+              <button
+                type="button"
+                aria-label={t("profile.removeSkill", { skill })}
+                onClick={() => removeSkill(skill)}
+                className="ml-2 text-slate-500 hover:text-rose-700"
+              >
+                ✕
+              </button>
+            </span>
+          ))}
+        </div>
+        <div className="mt-2 flex gap-2">
+          <input
+            value={newSkill}
+            maxLength={50}
+            placeholder={t("profile.skillPlaceholder")}
+            aria-label={t("profile.skillPlaceholder")}
+            onChange={(event) => setNewSkill(event.target.value)}
+            onKeyDown={handleSkillKeyDown}
+            className="w-56 rounded-lg border border-slate-300 px-3 py-1.5 text-sm"
+          />
+          <button type="button" onClick={addSkill} className="text-sm text-slate-500 hover:text-slate-900">
+            + {t("profile.addSkill")}
+          </button>
+        </div>
+        {techStack.length === 0 && <p className="mt-1 text-rose-700">{t("profile.skillsRequired")}</p>}
+      </div>
+
       <label className="text-sm text-slate-700">
         {t("profile.cvText")}
         <textarea
@@ -127,7 +184,7 @@ export function CvReviewForm({ parsed }: { parsed: ParsedCv }) {
       <div className="flex items-center gap-3">
         <button
           type="submit"
-          disabled={save.isPending}
+          disabled={save.isPending || techStack.length === 0}
           className="rounded-lg bg-slate-900 px-4 py-2 text-sm text-white hover:bg-slate-700 disabled:opacity-50"
         >
           {t("profile.save")}
