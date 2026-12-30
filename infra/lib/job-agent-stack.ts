@@ -1,7 +1,7 @@
 import * as cdk from "aws-cdk-lib/core";
 import { Construct } from "constructs";
 import { HttpLambdaIntegration } from "aws-cdk-lib/aws-apigatewayv2-integrations";
-import { HttpApi, HttpMethod } from "aws-cdk-lib/aws-apigatewayv2";
+import { CfnStage, HttpApi, HttpMethod } from "aws-cdk-lib/aws-apigatewayv2";
 import { BlockPublicAccess, Bucket } from "aws-cdk-lib/aws-s3";
 import {
   apiCors,
@@ -231,6 +231,13 @@ export class JobAgentStack extends cdk.Stack {
     const httpApi = new HttpApi(this, "HttpApi", {
       corsPreflight: apiCors,
     });
+
+    const throttleApi = httpApi.defaultStage!.node.defaultChild as CfnStage;
+     throttleApi.defaultRouteSettings = {
+       throttlingRateLimit: 10,
+       throttlingBurstLimit: 20,
+     };
+
 
     const getSuggestionsIntegration = new HttpLambdaIntegration(
       "suggestions-integration",
