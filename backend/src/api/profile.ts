@@ -1,12 +1,12 @@
-import { eq } from "drizzle-orm";
+import { and, eq, isNotNull } from "drizzle-orm";
 import { z } from "zod";
 import { CV_UPLOAD } from "../cv/config.ts";
 import { splitCvContact } from "../cv/contact.ts";
 import { isPdf, readPdfText } from "../cv/read-pdf.ts";
 import { cvContactSchema } from "../cv/types.ts";
 import { db } from "../db/client.ts";
-import { profiles } from "../db/schema.ts";
-import { createUploadForm, readFile } from "../storage/s3.ts";
+import { jobSuggestions, profiles } from "../db/schema.ts";
+import { createUploadForm, deleteFile, readFile } from "../storage/s3.ts";
 import { errorMessage, log } from "../utils/helpers.ts";
 import { getUserId } from "./core/auth.ts";
 import { ApiError, json, withErrors } from "./core/with-errors.ts";
@@ -25,6 +25,28 @@ function parseJsonBody(body: string | undefined): unknown {
     return JSON.parse(body ?? "");
   } catch {
     throw new ApiError(400, "INVALID_BODY");
+  }
+}
+
+async function removeTailoredCvs(userId: string) {
+  const tailoredByUser = and(eq(jobSuggestions.userId, userId), isNotNull(jobSuggestions.tailoredCvPath));
+
+  const oldCvs = await db
+    .select({ path: jobSuggestions.tailoredCvPath })
+    .from(jobSuggestions)
+    .where(tailoredByUser);
+
+  await db.update(jobSuggestions).set({ tailoredCvPath: null }).where(tailoredByUser);
+
+  for (const oldCv of oldCvs) {
+    if (oldCv.path === null) {
+      continue;
+    }
+    try {
+      await deleteFile(oldCv.path);
+    } catch (error) {
+      log("warn", "tailored_cv_delete_failed", { detail: errorMessage(error) });
+    }
   }
 }
 
@@ -86,6 +108,8 @@ export const saveCv = withErrors(async (event) => {
       cvPdfPath: cvKey(userId),
     })
     .where(eq(profiles.id, userId));
+
+  await removeTailoredCvs(userId);
 
   return json(200, { saved: true });
 });

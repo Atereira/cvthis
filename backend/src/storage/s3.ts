@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { Agent } from "node:https";
 import {
+  DeleteObjectCommand,
   GetObjectCommand,
   NoSuchKey,
   PutObjectCommand,
@@ -45,6 +46,12 @@ export async function uploadFile(key: string, body: Uint8Array | string, content
     Body: body,
     ContentType: contentType,
   });
+
+  await s3.send(command);
+}
+
+export async function deleteFile(key: string) {
+  const command = new DeleteObjectCommand({ Bucket: env.S3_BUCKET, Key: key });
 
   await s3.send(command);
 }

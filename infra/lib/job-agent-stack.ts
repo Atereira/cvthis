@@ -143,6 +143,7 @@ export class JobAgentStack extends cdk.Stack {
     });
     databaseUrlParameter.grantRead(saveCvHandler);
     openaiApiKeyParameter.grantRead(saveCvHandler);
+    bucket.grantDelete(saveCvHandler);
 
     const tailorCvHandlerLogGroup = new LogGroup(this, "tailor-cv-function-logs", {
       retention: RetentionDays.ONE_WEEK,
