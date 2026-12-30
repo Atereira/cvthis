@@ -1,5 +1,5 @@
 import { convert } from "html-to-text";
-import { CAN_APPLY_FROM, LIMITS } from "../config.ts";
+import { CAN_APPLY_FROM, DATE_YEARS, LIMITS } from "../config.ts";
 
 export function cleanText(value: unknown, max: number): string | null {
   if (typeof value !== "string") {
@@ -100,23 +100,27 @@ export function cleanCurrency(value: unknown): string | null {
   return text;
 }
 
+function toIsoDate(date: Date): string | null {
+  const year = date.getUTCFullYear();
+  if (Number.isNaN(year) || year < DATE_YEARS.min || year > DATE_YEARS.max) {
+    return null;
+  }
+  return date.toISOString();
+}
+
 export function cleanDate(value: unknown): string | null {
   if (typeof value !== "string") {
     return null;
   }
 
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    return null;
-  }
-  return date.toISOString();
+  return toIsoDate(new Date(value));
 }
 
 export function cleanUnixDate(seconds: unknown): string | null {
   if (typeof seconds !== "number" || !Number.isFinite(seconds) || seconds <= 0) {
     return null;
   }
-  return new Date(seconds * 1000).toISOString();
+  return toIsoDate(new Date(seconds * 1000));
 }
 
 const allowedPlaces = new Set(CAN_APPLY_FROM.map((place) => place.toLowerCase()));

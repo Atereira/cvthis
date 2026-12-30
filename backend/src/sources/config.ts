@@ -18,6 +18,8 @@ export const HIMALAYAS = {
 
 export const FETCH_TIMEOUT_MS = 15_000;
 
+export const DATE_YEARS = { min: 2000, max: 2100 };
+
 export const LIMITS = {
   sourceJobId: 300,
   title: 300,

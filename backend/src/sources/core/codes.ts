@@ -4,6 +4,7 @@ export const SKIP_REASONS = [
   "MISSING_TITLE",
   "MISSING_COMPANY",
   "UNSAFE_URL",
+  "CONVERT_FAILED",
 ] as const;
 
 export const IGNORE_REASONS = ["TOO_OLD", "WRONG_CATEGORY", "CANNOT_APPLY_FROM"] as const;

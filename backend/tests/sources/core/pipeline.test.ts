@@ -51,6 +51,27 @@ describe("runSource", () => {
     expect(result.stoppedEarly).toBeUndefined();
   });
 
+  it("skips a job that breaks the conversion and keeps the others", async () => {
+    const source = fakeSource([
+      [
+        { id: "1", title: "Broken", category: "Developer" },
+        { id: "2", title: "Dev", category: "Developer" },
+      ],
+    ]);
+    const original = source.toJob;
+    source.toJob = (job) => {
+      if (job.title === "Broken") {
+        throw new Error("strange data");
+      }
+      return original(job);
+    };
+
+    const result = await runSource(source);
+
+    expect(result.jobs.map((job) => job.sourceJobId)).toEqual(["2"]);
+    expect(result.skipped).toEqual([{ sourceJobId: "1", reason: "CONVERT_FAILED", detail: "strange data" }]);
+  });
+
   it("stops at the page cap and keeps what it has", async () => {
     const page = [{ id: "x", title: "Dev", category: "Developer" }];
     const result = await runSource(fakeSource([page, page, page], { maxPages: 2 }));

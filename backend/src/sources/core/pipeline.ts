@@ -46,7 +46,11 @@ function processItem<Raw>(source: SourceAdapter<Raw>, item: unknown): Outcome {
     }
   }
 
-  return source.toJob(parsed.data);
+  try {
+    return source.toJob(parsed.data);
+  } catch (error) {
+    return skip("CONVERT_FAILED", errorMessage(error));
+  }
 }
 
 function record(result: FetchResult, outcome: Outcome, sourceJobId: string) {

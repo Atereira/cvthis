@@ -126,6 +126,11 @@ describe("cleanUnixDate", () => {
     expect(cleanUnixDate("1796908129")).toBeNull();
     expect(cleanUnixDate(null)).toBeNull();
   });
+
+  it("rejects milliseconds and absurdly big numbers", () => {
+    expect(cleanUnixDate(1796908129000)).toBeNull();
+    expect(cleanUnixDate(1e20)).toBeNull();
+  });
 });
 
 describe("canApplyFrom", () => {
