@@ -2,13 +2,6 @@ import { matchSkills } from "../matching/prefilter.ts";
 import type { TailoredCv, TailoredSection, TailorResult } from "./types.ts";
 
 function appearsInCv(value: string, cvText: string): boolean {
-  const lowerCv = cvText.toLowerCase();
-  const lowerValue = value.trim().toLowerCase();
-
-  if (lowerCv.includes(lowerValue)) {
-    return true;
-  }
-
   const aliasMatches = matchSkills([value], cvText);
   return aliasMatches.length > 0;
 }

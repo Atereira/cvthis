@@ -45,6 +45,22 @@ describe("checkTailoredCv", () => {
     expect(result.removed).toEqual(["skill: Kubernetes"]);
   });
 
+  it("does not mistake a longer word for the skill (Java in JavaScript)", () => {
+    const cvText = "Skills: JavaScript, PostgreSQL, MongoDB, Django";
+
+    const result = checkTailoredCv(cvWithSkills(["JavaScript, Java, SQL, Go, R"]), cvText);
+
+    expect(result.cv.sections[0]?.items).toEqual(["JavaScript"]);
+    expect(result.removed).toEqual(["skill: Java", "skill: SQL", "skill: Go", "skill: R"]);
+  });
+
+  it("keeps skills with special characters", () => {
+    const result = checkTailoredCv(cvWithSkills(["C#, Node.js"]), "Skills: C#, Node.js");
+
+    expect(result.cv.sections[0]?.items).toEqual(["C#, Node.js"]);
+    expect(result.removed).toEqual([]);
+  });
+
   it("removes experience at a company that is not in the CV", () => {
     const realJob = { role: "Senior Developer", company: "Acme Corp", period: "2021 - 2024", bullets: [] };
     const inventedJob = { role: "Lead", company: "Google", period: "2024", bullets: [] };
