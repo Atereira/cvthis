@@ -31,7 +31,7 @@ export class JobAgentStack extends cdk.Stack {
     });
 
     const lambdaEnvironment = {
-      AI_PROVIDER: "fake",
+      AI_PROVIDER: "openai",
       SUPABASE_URL: supabaseUrl,
       S3_BUCKET: bucket.bucketName,
       DATABASE_URL_APP_PARAMETER: secretParameters.databaseUrl,
